@@ -4384,3 +4384,25 @@ html { scroll-padding-top: 90px; }
   .about-story-img, .about-story-text { max-width: 760px; margin-inline: auto; width: 100%; }
 }
 @media (max-width: 600px) { .about-story-img img { border-radius: var(--radius-lg); } .about-story-inner { gap: var(--space-6); } }
+
+/* ─── PRODUCT GRID ON PHONES ───
+   Two cards per row (one per row made the 42-item shop ~26,000px tall).
+   Cards get tighter type and padding to fit ~170px columns. */
+@media (max-width: 480px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+  .product-grid .product-card { display: flex; flex-direction: column; }
+  .product-grid .product-info { padding: var(--space-3); flex: 1; display: flex; flex-direction: column; }
+  .product-grid .product-price-row { margin-top: auto; flex-direction: column; align-items: stretch; gap: var(--space-2); }
+  .product-grid .product-price-row .add-to-cart { width: 100%; justify-content: center; }
+  .product-grid .product-name { font-size: 1rem; line-height: 1.25; }
+  .product-grid .product-material {
+    font-size: 0.72rem; line-height: 1.4; margin-bottom: var(--space-1);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .product-grid .product-rating { font-size: 0.75rem; margin-bottom: var(--space-2); gap: 4px; }
+  .product-grid .rating-count { font-size: 0.7rem; }
+  .product-grid .product-price { font-size: 1.05rem; }
+  .product-grid .price-original { font-size: 0.75rem; }
+  .product-grid .add-to-cart { font-size: 0.68rem; padding-inline: var(--space-2); letter-spacing: 0.06em; }
+  .product-grid .product-badge { top: var(--space-2); left: var(--space-2); font-size: 0.6rem; padding: 2px 8px; }
+}
