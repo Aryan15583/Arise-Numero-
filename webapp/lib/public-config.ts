@@ -1,6 +1,9 @@
 // Client-side: the public /api/config payload, fetched once per page load and
 // shared by every component that needs it (currency rates, shipping threshold,
 // announcement bar…) instead of each one making its own request.
+// A shop type for the phone menu (only types that have products on sale).
+export type MenuProductType = { slug: string; name: string; image: string | null };
+
 export type PublicConfig = {
   paypalClientId: string | null;
   cashfreeEnabled: boolean;
@@ -12,6 +15,7 @@ export type PublicConfig = {
   exchangeRates: Record<string, number>;
   announcementText: string;
   announcementLink: string;
+  productTypes: MenuProductType[];
 };
 
 let pending: Promise<PublicConfig | null> | null = null;

@@ -1,169 +1,69 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { adminFetchJson } from "@/lib/admin-api";
+import { useSyncExternalStore } from "react";
 import { useAdminToast } from "@/components/admin/useAdminToast";
+import { GemstonesPanel } from "@/components/admin/options/GemstonesPanel";
+import { TypesPanel } from "@/components/admin/options/TypesPanel";
+import { AttributesPanel } from "@/components/admin/options/AttributesPanel";
+import { ListsPanel } from "@/components/admin/options/ListsPanel";
 
-type Category = {
-  slug: string;
-  name: string;
-  description: string | null;
-  sortOrder: number;
-  active: boolean;
-};
+// Admin → Product Options: everything a product can be tagged with.
+// (Kept at /admin/categories so old bookmarks still work.)
+const TABS = [
+  { id: "gemstones", label: "Gemstones" },
+  { id: "types", label: "Types" },
+  { id: "details", label: "Extra details" },
+  { id: "lists", label: "Bead sizes & badges" },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
-export default function AdminCategoriesPage() {
+function subscribeHash(onChange: () => void) {
+  window.addEventListener("hashchange", onChange);
+  return () => window.removeEventListener("hashchange", onChange);
+}
+
+export default function ProductOptionsPage() {
   const { showToast, ToastEl } = useAdminToast();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingSlug, setEditingSlug] = useState<string | null>(null);
-  const [slug, setSlug] = useState("");
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [active, setActive] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  function load() {
-    adminFetchJson<Category[]>("/api/admin/categories").then(setCategories).catch(() => {});
-  }
-
-  useEffect(load, []);
-
-  function openAdd() {
-    setEditingSlug(null);
-    setSlug("");
-    setName("");
-    setDescription("");
-    setActive(true);
-    setModalOpen(true);
-  }
-
-  function openEdit(c: Category) {
-    setEditingSlug(c.slug);
-    setSlug(c.slug);
-    setName(c.name);
-    setDescription(c.description || "");
-    setActive(c.active);
-    setModalOpen(true);
-  }
-
-  async function handleSave() {
-    const cleanSlug = slug.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!cleanSlug || !name.trim()) {
-      showToast("Slug and name are required.", "error");
-      return;
-    }
-    setSaving(true);
-    try {
-      if (editingSlug) {
-        await adminFetchJson(`/api/admin/categories/${editingSlug}`, {
-          method: "PUT",
-          body: JSON.stringify({ name, description, active }),
-        });
-        showToast(`"${name}" updated.`);
-      } else {
-        await adminFetchJson("/api/admin/categories", {
-          method: "POST",
-          body: JSON.stringify({ slug: cleanSlug, name, description, active }),
-        });
-        showToast(`"${name}" added.`);
-      }
-      setModalOpen(false);
-      load();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not save category.", "error");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete(c: Category) {
-    if (!confirm(`Delete category "${c.name}"? Products already using it keep their category label, but it will disappear from the shop filter and add-product dropdown.`)) return;
-    try {
-      await adminFetchJson(`/api/admin/categories/${c.slug}`, { method: "DELETE" });
-      showToast(`"${c.name}" deleted.`);
-      load();
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : "Could not delete category.", "error");
-    }
+  // The tab lives in the URL (#types) so a reload or a shared link opens it.
+  const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
+  const tab: TabId = TABS.find((t) => t.id === hash)?.id ?? "gemstones";
+  function choose(id: TabId) {
+    history.replaceState(null, "", `#${id}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
 
   return (
     <>
       <div className="page-header">
         <div>
-          <div className="page-title">Categories</div>
-          <div className="page-subtitle">Manage crystal types shown in the shop filter and product form</div>
-        </div>
-        <button className="btn btn-primary" onClick={openAdd}>+ Add Category</button>
-      </div>
-
-      <div className="card">
-        <div className="table-wrap">
-          <table>
-            <thead><tr><th>Name</th><th>Slug</th><th>Description</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody>
-              {categories.length === 0 ? (
-                <tr><td colSpan={5}><div className="empty-state"><div className="empty-icon">🏷️</div><div className="empty-title">No categories yet</div></div></td></tr>
-              ) : (
-                categories.map((c) => (
-                  <tr key={c.slug}>
-                    <td><strong>{c.name}</strong></td>
-                    <td><code>{c.slug}</code></td>
-                    <td>{c.description || "—"}</td>
-                    <td>{c.active ? <span className="badge badge-active">Active</span> : <span className="badge badge-inactive">Hidden</span>}</td>
-                    <td>
-                      <div style={{ display: "flex", gap: 6 }}>
-                        <button className="btn btn-sm btn-outline" onClick={() => openEdit(c)}>Edit</button>
-                        <button className="btn btn-sm btn-danger" onClick={() => handleDelete(c)}>Delete</button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+          <div className="page-title">Product Options</div>
+          <div className="page-subtitle">Gemstones, types and extra details you can give products</div>
         </div>
       </div>
 
-      {modalOpen && (
-        <div className="modal-overlay open" onClick={(e) => e.target === e.currentTarget && setModalOpen(false)}>
-          <div className="modal" style={{ maxWidth: 460 }}>
-            <div className="modal-header">
-              <span className="modal-title">{editingSlug ? "Edit Category" : "Add Category"}</span>
-              <button className="modal-close" onClick={() => setModalOpen(false)}>✕</button>
-            </div>
-            <div className="modal-body">
-              <div className="form-grid" style={{ gridTemplateColumns: "1fr" }}>
-                <div className="form-group">
-                  <label className="form-label">Slug *</label>
-                  <input className="form-input" value={slug} disabled={!!editingSlug} onChange={(e) => setSlug(e.target.value)} placeholder="e.g. moonstone" />
-                  <span className="form-hint">Lowercase, hyphens only. Used as the product&apos;s category value.</span>
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Name *</label>
-                  <input className="form-input" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Moonstone" />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Description</label>
-                  <textarea className="form-input" value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-                </div>
-                <div className="form-group">
-                  <label className="form-label">Status</label>
-                  <div className="toggle-wrap">
-                    <button type="button" className={`toggle ${active ? "on" : ""}`} onClick={() => setActive((v) => !v)} />
-                    <span className="toggle-label">{active ? "Active" : "Hidden"}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button className="btn btn-ghost" onClick={() => setModalOpen(false)}>Cancel</button>
-              <button className="btn btn-primary" onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save Category"}</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <div className="options-tabs" role="tablist" aria-label="Product options">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            id={`tab-${t.id}`}
+            aria-selected={tab === t.id}
+            aria-controls={`panel-${t.id}`}
+            className="options-tab"
+            onClick={() => choose(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {tab === "gemstones" && <GemstonesPanel showToast={showToast} />}
+        {tab === "types" && <TypesPanel showToast={showToast} />}
+        {tab === "details" && <AttributesPanel showToast={showToast} />}
+        {tab === "lists" && <ListsPanel showToast={showToast} />}
+      </div>
 
       {ToastEl}
     </>

@@ -4406,3 +4406,7 @@ html { scroll-padding-top: 90px; }
   .product-grid .add-to-cart { font-size: 0.68rem; padding-inline: var(--space-2); letter-spacing: 0.06em; }
   .product-grid .product-badge { top: var(--space-2); left: var(--space-2); font-size: 0.6rem; padding: 2px 8px; }
 }
+
+/* Stone link in the product specifications. */
+.spec-row dd a { color: var(--brand-gold); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.spec-row dd a:hover { text-decoration-thickness: 2px; }

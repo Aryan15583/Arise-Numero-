@@ -1,5 +1,6 @@
 import type { Product, Order, Booking } from "@prisma/client";
 import type { OrderDTO, ProductDTO } from "./types";
+import { parseAttributeValues } from "./product-types";
 
 export function serializeProduct(p: Product): ProductDTO {
   let images: string[] = [];
@@ -23,6 +24,7 @@ export function serializeProduct(p: Product): ProductDTO {
     imageUrl: p.imageUrl,
     images,
     badge: p.badge,
+    attributes: parseAttributeValues(p.attributes),
     rating: p.rating,
     reviewCount: p.reviewCount,
     active: p.active,

@@ -22,6 +22,36 @@ model Category {
   @@map("categories")
 }
 
+// What kind of item a product is (Bracelets, Pendants, Rings…), separate from
+// its stone (Category). Managed in Admin → Product Options → Types; each one
+// has its own shop page at /shop?type=<slug>.
+model ProductType {
+  slug        String   @id
+  name        String // plural, for headings and the shop filter
+  singular    String
+  description String?
+  // Strung items: bead size applies and is shown on the product page.
+  beaded      Boolean  @default(false)
+  sortOrder   Int      @default(0) @map("sort_order")
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("product_types")
+}
+
+// An extra detail the admin can fill in per product (e.g. "Chakra",
+// "Zodiac sign", "Weight"). With options it's a dropdown, else free text.
+model ProductAttribute {
+  id        String   @id @default(cuid())
+  name      String
+  options   String   @default("[]") // JSON-encoded string array
+  sortOrder Int      @default(0) @map("sort_order")
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("product_attributes")
+}
+
 model Product {
   id                String   @id
   name              String
@@ -30,7 +60,7 @@ model Product {
   priceUsd          Float    @default(0) @map("price_usd")
   originalPriceUsd  Float?   @map("original_price_usd")
   category          String? // the stone, e.g. "amethyst" (Category.slug)
-  // What kind of item it is — see lib/product-types.ts (bracelets, pendants, rings…)
+  // What kind of item it is (ProductType.slug: bracelets, pendants, rings…)
   productType       String   @default("bracelets") @map("product_type")
   beadSize          String?  @map("bead_size")
   stock             Int      @default(0)
@@ -38,6 +68,10 @@ model Product {
   imageUrl          String?  @map("image_url")
   images            String   @default("[]") // JSON-encoded string array
   badge             String?
+  // Extra details set in Admin → Product Options → Extra details, as a
+  // JSON-encoded object of ProductAttribute.id → value. Shown in the
+  // product page's specifications.
+  attributes        String   @default("{}")
   // Cached from approved reviews (lib/ratings.ts) — never edited by hand.
   rating            Float    @default(0)
   reviewCount       Int      @default(0) @map("review_count")

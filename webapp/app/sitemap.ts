@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { absoluteUrl, productPath } from "@/lib/seo";
-import { PRODUCT_TYPES } from "@/lib/product-types";
+import { getProductTypes } from "@/lib/catalogue-options";
 import { LIFE_PATH_GUIDES, lifePathPath } from "@/lib/guides/life-path";
 import { CRYSTAL_GUIDES, crystalPath } from "@/lib/guides/crystals";
 import { RUDRAKSHA_PATH } from "@/lib/guides/rudraksha";
@@ -24,9 +24,10 @@ const STATIC_PAGES: { path: string; priority: number; changeFrequency: MetadataR
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, categories] = await Promise.all([
+  const [products, categories, allTypes] = await Promise.all([
     prisma.product.findMany({ where: { active: true }, select: { id: true, updatedAt: true, productType: true }, orderBy: { sortOrder: "asc" } }),
     prisma.category.findMany({ where: { active: true }, select: { slug: true }, orderBy: { sortOrder: "asc" } }),
+    getProductTypes(),
   ]);
 
   const types = new Set(products.map((p) => p.productType));
@@ -37,7 +38,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: p.changeFrequency,
       priority: p.priority,
     })),
-    ...PRODUCT_TYPES.filter((t) => types.has(t.slug)).map((t) => ({
+    ...allTypes.filter((t) => types.has(t.slug)).map((t) => ({
       url: absoluteUrl(`/shop?type=${t.slug}`),
       changeFrequency: "weekly" as const,
       priority: 0.85,

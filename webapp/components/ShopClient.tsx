@@ -4,11 +4,9 @@ import { useMemo, useState } from "react";
 import { ProductCard } from "./ProductCard";
 import type { ProductDTO } from "@/lib/types";
 import { isPriced } from "@/lib/pricing";
-import { PRODUCT_TYPES, getProductType } from "@/lib/product-types";
+import { findProductType, type ProductTypeInfo } from "@/lib/product-types";
 import { Icon } from "./Icon";
 import { useCurrency } from "./CurrencyContext";
-
-const SIZE_OPTIONS = ["6mm", "8mm", "10mm"];
 
 type SortValue = "featured" | "price-low" | "price-high" | "rating";
 
@@ -18,13 +16,16 @@ export function ShopClient({
   initialQuery,
   initialType,
   categories,
+  types,
 }: {
   initialProducts: ProductDTO[];
   initialCat?: string;
   initialQuery?: string;
   initialType?: string;
   categories: { slug: string; name: string }[];
+  types: ProductTypeInfo[];
 }) {
+  const getProductType = (slug: string | null | undefined) => findProductType(types, slug);
   const { format } = useCurrency();
   const [productType, setProductType] = useState<string>(getProductType(initialType) ? initialType! : "all");
   const [crystal, setCrystal] = useState<string>(
@@ -55,7 +56,7 @@ export function ShopClient({
     const categoryNames = new Map(categories.map((c) => [c.slug, c.name.toLowerCase()]));
     let list = initialProducts.filter((p) => {
       if (needle) {
-        const haystack = [p.name, p.material, p.description, p.beadSize, categoryNames.get(p.category || "")]
+        const haystack = [p.name, p.material, p.description, p.beadSize, categoryNames.get(p.category || ""), ...Object.values(p.attributes)]
           .filter(Boolean)
           .join(" ")
           .toLowerCase();
@@ -89,13 +90,18 @@ export function ShopClient({
     for (const p of initialProducts) counts.set(p.productType, (counts.get(p.productType) || 0) + 1);
     return counts;
   }, [initialProducts]);
-  const availableTypes = PRODUCT_TYPES.filter((t) => typeCounts.has(t.slug));
+  const availableTypes = types.filter((t) => typeCounts.has(t.slug));
   const stonesInType = useMemo(() => {
     const set = new Set(initialProducts.filter((p) => productType === "all" || p.productType === productType).map((p) => p.category));
     return categories.filter((c) => set.has(c.slug));
   }, [initialProducts, categories, productType]);
   const selectedType = getProductType(productType);
-  const showSizes = !selectedType || selectedType.beaded;
+  // Bead sizes actually on sale in the chosen type, smallest first.
+  const sizeOptions = useMemo(() => {
+    const set = new Set(initialProducts.filter((p) => p.beadSize && (productType === "all" || p.productType === productType)).map((p) => p.beadSize!));
+    return [...set].sort((a, b) => parseFloat(a) - parseFloat(b) || a.localeCompare(b));
+  }, [initialProducts, productType]);
+  const showSizes = (!selectedType || selectedType.beaded) && sizeOptions.length > 0;
 
   function chooseType(slug: string) {
     setProductType(slug);
@@ -159,7 +165,7 @@ export function ShopClient({
           {showSizes && (
           <fieldset className="filter-group">
             <legend className="filter-label">Bead Size</legend>
-            {SIZE_OPTIONS.map((size) => (
+            {sizeOptions.map((size) => (
               <label className="filter-option" key={size}>
                 <input type="checkbox" checked={sizes.includes(size)} onChange={() => toggleSize(size)} />
                 {size}

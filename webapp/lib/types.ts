@@ -13,6 +13,8 @@ export type ProductDTO = {
   imageUrl: string | null;
   images: string[];
   badge: string | null;
+  /** Extra details: ProductAttribute.id → value. */
+  attributes: Record<string, string>;
   rating: number;
   reviewCount: number;
   active: boolean;

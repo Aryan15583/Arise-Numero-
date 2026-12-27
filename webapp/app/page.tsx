@@ -11,7 +11,7 @@ import { DEFAULT_DESCRIPTION, SITE_NAME, absoluteUrl, getSiteUrl } from "@/lib/s
 import { getSocialLinks } from "@/lib/social";
 import { getStoreRating } from "@/lib/ratings";
 import { starString } from "@/lib/stars";
-import { PRODUCT_TYPES } from "@/lib/product-types";
+import { getProductTypes } from "@/lib/catalogue-options";
 import { Icon } from "@/components/Icon";
 import { thumbnailFor } from "@/lib/product-thumbs";
 
@@ -68,7 +68,7 @@ export default async function HomePage() {
       select: { productType: true, imageUrl: true },
     }),
   ]);
-  const typeTiles = PRODUCT_TYPES.map((t) => {
+  const typeTiles = (await getProductTypes()).map((t) => {
     const rows = typeRows.filter((r) => r.productType === t.slug);
     return { ...t, count: rows.length, image: rows.find((r) => r.imageUrl)?.imageUrl || "/assets/placeholder.svg" };
   }).filter((t) => t.count > 0);

@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { useCurrency } from "./CurrencyContext";
 import { Icon } from "./Icon";
 import { EXCHANGE_RATES, type CurrencyCode } from "@/lib/currency";
-import { PRODUCT_TYPES } from "@/lib/product-types";
+import { STARTER_TYPES } from "@/lib/product-types";
+import { getPublicConfig, type MenuProductType } from "@/lib/public-config";
 import { getSmoothScroll } from "@/lib/smooth-scroll";
 import { thumbnailFor } from "@/lib/product-thumbs";
 import { getSocialLinks } from "@/lib/social";
@@ -15,7 +16,8 @@ type NavLink = { href: string; label: string };
 const CURRENCIES = Object.keys(EXCHANGE_RATES) as CurrencyCode[];
 const social = getSocialLinks();
 
-// One photo per category for the menu's category cards.
+// One photo per category for the menu's category cards. Types added later in
+// Admin → Product Options use their first product's photo instead.
 const CATEGORY_IMAGES: Record<string, string> = {
   "pyramid-bracelets": "/assets/products/howlite-pyramid-bracelet.jpg",
   pendants: "/assets/products/amethyst-pendant.jpg",
@@ -36,6 +38,15 @@ export function MobileMenu({ open, onClose, links, isActive }: { open: boolean; 
   const router = useRouter();
   const { currency, setCurrency } = useCurrency();
   const [query, setQuery] = useState("");
+  // Starts with the launch types, then switches to the live list from /api/config.
+  const [menuTypes, setMenuTypes] = useState<MenuProductType[]>(() =>
+    STARTER_TYPES.filter((t) => CATEGORY_IMAGES[t.slug]).map((t) => ({ ...t, image: CATEGORY_IMAGES[t.slug] }))
+  );
+  useEffect(() => {
+    getPublicConfig().then((c) => {
+      if (c?.productTypes) setMenuTypes(c.productTypes);
+    });
+  }, []);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // Close whenever the page changes (e.g. after tapping a link).
@@ -164,8 +175,8 @@ export function MobileMenu({ open, onClose, links, isActive }: { open: boolean; 
             <Link href="/shop" className="mnav-see-all" onClick={onClose}>See all</Link>
           </div>
           <ul className="mnav-cats" role="list">
-            {PRODUCT_TYPES.filter((t) => CATEGORY_IMAGES[t.slug]).map((t) => {
-              const img = CATEGORY_IMAGES[t.slug];
+            {menuTypes.map((t) => {
+              const img = CATEGORY_IMAGES[t.slug] ?? t.image ?? "/assets/placeholder.svg";
               return (
                 <li key={t.slug}>
                   <Link href={`/shop?type=${t.slug}`} onClick={onClose}>
