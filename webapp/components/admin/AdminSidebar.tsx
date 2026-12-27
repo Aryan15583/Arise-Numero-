@@ -15,7 +15,7 @@ const NAV_SECTIONS = [
     label: "Catalogue",
     items: [
       { href: "/admin/products", icon: "💎", label: "Products" },
-      { href: "/admin/categories", icon: "🗂️", label: "Categories" },
+      { href: "/admin/categories", icon: "🗂️", label: "Product Options" },
       { href: "/admin/stock", icon: "📦", label: "Stock Levels" },
       { href: "/admin/reviews", icon: "⭐", label: "Reviews" },
     ],

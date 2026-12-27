@@ -9,7 +9,7 @@ import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { ProductCard } from "@/components/ProductCard";
-import { getProductType } from "@/lib/product-types";
+import { getProductDetails, getProductTypeBySlug } from "@/lib/catalogue-options";
 import { RecentlyViewed } from "@/components/RecentlyViewed";
 import { crystalPath, getCrystalGuide } from "@/lib/guides/crystals";
 import { RUDRAKSHA_PATH } from "@/lib/guides/rudraksha";
@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const row = await getProduct(id);
   if (!row || !row.active) return { title: "Product not found", robots: { index: false, follow: false } };
 
-  const type = getProductType(row.productType);
+  const type = await getProductTypeBySlug(row.productType);
   const title = !type || row.name.toLowerCase().includes(type.singular.toLowerCase()) ? row.name : `${row.name} ${type.singular}`;
   const description = truncate(row.description) || `${row.name} — ${row.material || "natural crystal"}. Ships worldwide.`;
   return pageMetadata({
@@ -40,9 +40,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   // Hidden (inactive) products must not be reachable by URL.
   if (!row || !row.active) notFound();
   const product = serializeProduct(row);
-  const productType = getProductType(product.productType);
+  const productType = await getProductTypeBySlug(product.productType);
 
-  const [relatedRows, categoryRow, reviewStats] = await Promise.all([
+  const [relatedRows, categoryRow, reviewStats, details] = await Promise.all([
     // Same crystal type first, then fill up with other bestsellers/featured pieces.
     prisma.product.findMany({
       where: { active: true, id: { not: product.id } },
@@ -55,6 +55,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       _avg: { rating: true },
       _count: { rating: true },
     }),
+    getProductDetails(product.attributes),
   ]);
   // Same type and stone first, then same type, then same stone, then the rest.
   const score = (p: (typeof relatedRows)[number]) =>
@@ -135,7 +136,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </ol>
         </nav>
 
-        <ProductDetailClient product={product} guide={guideLink} />
+        <ProductDetailClient
+          product={product}
+          guide={guideLink}
+          type={productType}
+          stone={categoryRow?.active ? { slug: categoryRow.slug, name: categoryRow.name } : null}
+          details={details}
+        />
 
         <section className="section related-products" aria-labelledby="related-heading">
           <div className="container">

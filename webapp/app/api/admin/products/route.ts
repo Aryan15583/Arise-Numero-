@@ -6,6 +6,7 @@ import { adminProductCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { syncProductUploads } from "@/lib/product-images";
+import { cleanAttributeValues, productTypeExists } from "@/lib/catalogue-options";
 import type { Prisma } from "@prisma/client";
 
 // ADMIN: list products, including hidden/inactive — paginated + searchable
@@ -61,6 +62,9 @@ export async function POST(req: NextRequest) {
   }
   const p = parsed.data;
   const id = p.id.trim().toLowerCase().replace(/\s+/g, "-");
+  if (p.productType && !(await productTypeExists(p.productType))) {
+    return NextResponse.json({ error: "Unknown product type. Add it under Product Options → Types first." }, { status: 400 });
+  }
 
   const exists = await prisma.product.findUnique({ where: { id } });
   if (exists) return NextResponse.json({ error: "A product with this id already exists." }, { status: 409 });
@@ -88,6 +92,7 @@ export async function POST(req: NextRequest) {
         imageUrl: mainImage,
         images: JSON.stringify(images.length ? images : mainImage ? [mainImage] : []),
         badge: p.badge || null,
+        attributes: cleanAttributeValues(p.attributes || {}),
         active: p.active !== false,
         featured: !!p.featured,
         sortOrder: (maxSort._max.sortOrder ?? -1) + 1,

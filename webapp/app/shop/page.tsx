@@ -8,7 +8,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { ShopClient } from "@/components/ShopClient";
-import { getProductType, type ProductTypeInfo } from "@/lib/product-types";
+import type { ProductTypeInfo } from "@/lib/product-types";
+import { getProductTypeBySlug, getProductTypes } from "@/lib/catalogue-options";
 import { absoluteUrl, breadcrumbJsonLd, pageMetadata, productPath, truncate } from "@/lib/seo";
 
 type Props = { searchParams: Promise<{ cat?: string; q?: string; type?: string }> };
@@ -49,17 +50,18 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
   if (q?.trim()) {
     return pageMetadata({ title: "Search", description: SHOP_DESCRIPTION, path: "/shop", noindex: true });
   }
-  const page = landing(getProductType(type), await getCategory(cat));
+  const page = landing(await getProductTypeBySlug(type), await getCategory(cat));
   return pageMetadata({ title: page.heading, description: page.description, path: page.path });
 }
 
 export default async function ShopPage({ searchParams }: Props) {
   const { cat, q, type } = await searchParams;
-  const productType = getProductType(type);
-  const [rows, categories, category] = await Promise.all([
+  const productType = await getProductTypeBySlug(type);
+  const [rows, categories, category, types] = await Promise.all([
     prisma.product.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, select: { slug: true, name: true } }),
     getCategory(cat),
+    getProductTypes(),
   ]);
   const products = rows.map(serializeProduct);
   const listed = products.filter(
@@ -122,7 +124,7 @@ export default async function ShopPage({ searchParams }: Props) {
         </div>
 
         {/* Keyed by the URL filters so following a shop link (menu, search, chips) starts fresh instead of keeping the previous filters. */}
-        <ShopClient key={`${productType?.slug ?? ""}|${cat ?? ""}|${q ?? ""}`} initialProducts={products} initialCat={cat} initialQuery={q} initialType={productType?.slug} categories={categories} />
+        <ShopClient key={`${productType?.slug ?? ""}|${cat ?? ""}|${q ?? ""}`} initialProducts={products} initialCat={cat} initialQuery={q} initialType={productType?.slug} categories={categories} types={types} />
       </main>
       <Footer />
     </>

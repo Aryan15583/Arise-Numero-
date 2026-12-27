@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { PRODUCT_TYPE_SLUGS } from "./product-types";
 
 // ── Public ────────────────────────────────────────────────────────────────
 
@@ -96,13 +95,17 @@ export const adminProductCreateSchema = z.object({
   priceUsd: z.number().min(0),
   originalPriceUsd: z.number().min(0).optional().nullable(),
   category: z.string().max(60).optional().nullable(),
-  productType: z.enum(PRODUCT_TYPE_SLUGS).optional(),
+  // Checked against Admin → Product Options → Types by the route.
+  productType: z.string().min(1).max(60).regex(/^[a-z0-9-]+$/).optional(),
   beadSize: z.string().max(20).optional().nullable(),
   stock: z.number().int().min(0),
   lowStockThreshold: z.number().int().min(0).optional(),
   imageUrl: imageUrlSchema.optional().nullable(),
   images: z.array(imageUrlSchema).max(4, "A product can have at most 4 images.").optional(),
   badge: z.string().max(40).optional().nullable(),
+  // Extra details: attribute id → value (empty values are dropped on save).
+  attributes: z.record(z.string().max(40), z.string().trim().max(300)).optional()
+    .refine((v) => !v || Object.keys(v).length <= 50, "Too many extra details."),
   active: z.boolean().optional(),
   featured: z.boolean().optional(),
 });
@@ -218,6 +221,38 @@ export const adminCategoryCreateSchema = z.object({
 });
 
 export const adminCategoryUpdateSchema = adminCategoryCreateSchema.partial().omit({ slug: true });
+
+// ── Admin product options (types, extra details, bead sizes & badges) ─────
+
+export const adminProductTypeCreateSchema = z.object({
+  slug: z.string().min(1).max(60).regex(/^[a-z0-9-]+$/, "lowercase letters, numbers, hyphens only"),
+  name: z.string().trim().min(1).max(100),
+  singular: z.string().trim().min(1).max(100),
+  description: z.string().max(500).optional().nullable(),
+  beaded: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+  active: z.boolean().optional(),
+});
+
+export const adminProductTypeUpdateSchema = adminProductTypeCreateSchema.partial().omit({ slug: true });
+
+const optionList = (max: number) =>
+  z.array(z.string().trim().min(1).max(max)).max(100)
+    .transform((list) => [...new Set(list)]);
+
+export const adminAttributeCreateSchema = z.object({
+  name: z.string().trim().min(1).max(60),
+  options: optionList(100).optional(),
+  sortOrder: z.number().int().optional(),
+  active: z.boolean().optional(),
+});
+
+export const adminAttributeUpdateSchema = adminAttributeCreateSchema.partial();
+
+export const adminOptionListsSchema = z.object({
+  beadSizes: optionList(20),
+  badges: optionList(40),
+});
 
 // ── Admin reviews ─────────────────────────────────────────────────────────
 

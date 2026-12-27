@@ -5,16 +5,22 @@ import { adminFetchJson } from "@/lib/admin-api";
 import { useAdminToast } from "@/components/admin/useAdminToast";
 import { AdminPagination } from "@/components/admin/AdminPagination";
 import { ProductImageManager } from "@/components/admin/ProductImageManager";
-import { PRODUCT_TYPES, getProductType } from "@/lib/product-types";
 import type { ProductDTO } from "@/lib/types";
 import { AllCurrencies, CurrencyMenu, useAdminCurrency } from "@/components/admin/AdminCurrency";
 import { SelectAllCell, SelectCell, useBulkDelete } from "@/components/admin/BulkDelete";
 
-const BEAD_SIZES = ["", "4mm", "6mm", "8mm", "10mm", "12mm"];
-const BADGES = ["", "Bestseller", "New", "Sale", "Premium"];
 const PAGE_SIZE = 20;
 
 type Category = { slug: string; name: string };
+// Managed in Admin → Product Options.
+type TypeOption = { slug: string; name: string; beaded: boolean; active: boolean };
+type Attribute = { id: string; name: string; options: string[]; active: boolean };
+type OptionLists = { beadSizes: string[]; badges: string[] };
+
+/** The managed choices, plus the product's current value if it's no longer in the list. */
+function withCurrent(list: string[], current: string): string[] {
+  return current && !list.includes(current) ? [...list, current] : list;
+}
 
 type FormState = {
   id: string;
@@ -33,6 +39,7 @@ type FormState = {
   stock: string;
   lowStockThreshold: string;
   badge: string;
+  attributes: Record<string, string>; // extra details: attribute id → value
   // Read-only: shown in the dialog, derived from approved reviews.
   ratingSummary: string;
   material: string;
@@ -42,12 +49,12 @@ type FormState = {
   featured: boolean;
 };
 
-function emptyForm(defaultCategory: string): FormState {
+function emptyForm(defaultCategory: string, defaultType = "bracelets"): FormState {
   return {
     id: "",
     name: "",
     category: defaultCategory,
-    productType: "bracelets",
+    productType: defaultType,
     beadSize: "8mm",
     priceUsd: "",
     originalPriceUsd: "",
@@ -57,6 +64,7 @@ function emptyForm(defaultCategory: string): FormState {
     stock: "",
     lowStockThreshold: "5",
     badge: "",
+    attributes: {},
     ratingSummary: "No approved reviews yet",
     material: "",
     description: "",
@@ -74,6 +82,9 @@ export default function AdminProductsPage() {
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [types, setTypes] = useState<TypeOption[]>([]);
+  const [attributes, setAttributes] = useState<Attribute[]>([]);
+  const [lists, setLists] = useState<OptionLists>({ beadSizes: [], badges: [] });
   const [searchInput, setSearchInput] = useState("");
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
@@ -99,7 +110,11 @@ export default function AdminProductsPage() {
   useEffect(load, [page, search, categoryFilter, typeFilter]);
   useEffect(() => {
     adminFetchJson<Category[]>("/api/admin/categories").then(setCategories).catch(() => {});
+    adminFetchJson<TypeOption[]>("/api/admin/product-types").then(setTypes).catch(() => {});
+    adminFetchJson<Attribute[]>("/api/admin/product-attributes").then(setAttributes).catch(() => {});
+    adminFetchJson<OptionLists>("/api/admin/option-lists").then(setLists).catch(() => {});
   }, []);
+  const typeName = (slug: string) => types.find((t) => t.slug === slug)?.name || slug;
 
   // Debounce the free-text search so we're not hitting the API on every keystroke.
   useEffect(() => {
@@ -112,7 +127,8 @@ export default function AdminProductsPage() {
 
   function openAdd() {
     setEditingId(null);
-    setForm({ ...emptyForm(categories[0]?.slug || ""), entryCurrency: currency });
+    const firstType = types.find((t) => t.active) ?? types[0];
+    setForm({ ...emptyForm(categories[0]?.slug || "", firstType?.slug), entryCurrency: currency });
     setModalOpen(true);
   }
 
@@ -132,6 +148,7 @@ export default function AdminProductsPage() {
       stock: String(p.stock),
       lowStockThreshold: String(p.lowStockThreshold),
       badge: p.badge || "",
+      attributes: { ...p.attributes },
       ratingSummary: p.reviewCount > 0 ? `${p.rating} ★ from ${p.reviewCount} approved review${p.reviewCount === 1 ? "" : "s"}` : "No approved reviews yet",
       material: p.material || "",
       description: p.description || "",
@@ -163,6 +180,7 @@ export default function AdminProductsPage() {
       lowStockThreshold: parseInt(form.lowStockThreshold, 10) || 5,
       images: form.images,
       badge: form.badge || null,
+      attributes: form.attributes,
       active: form.active,
       featured: form.featured,
     };
@@ -254,7 +272,7 @@ export default function AdminProductsPage() {
               aria-label="Filter by product type"
             >
               <option value="">All Types</option>
-              {PRODUCT_TYPES.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
+              {types.map((t) => <option key={t.slug} value={t.slug}>{t.name}{t.active ? "" : " (hidden)"}</option>)}
             </select>
           </div>
         </div>
@@ -279,7 +297,7 @@ export default function AdminProductsPage() {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <td><img src={p.imageUrl || "/assets/placeholder.svg"} className="product-thumb" alt={p.name} /></td>
                       <td><strong>{p.name}</strong><br /><small style={{ color: "var(--text-muted)" }}>{p.id}</small></td>
-                      <td>{getProductType(p.productType)?.name || p.productType}<br /><small style={{ color: "var(--text-muted)" }}>{categories.find((c) => c.slug === p.category)?.name || "—"}</small></td>
+                      <td>{typeName(p.productType)}<br /><small style={{ color: "var(--text-muted)" }}>{categories.find((c) => c.slug === p.category)?.name || "—"}</small></td>
                       <td>
                         {p.priceUsd > 0 ? <span title={currency === "USD" ? undefined : `$${p.priceUsd.toFixed(2)} USD`}>{money(p.priceUsd)}</span> : <span className="badge badge-gold" title="No price yet — shown as Price on request and can't be ordered">On request</span>}
                         {p.originalPriceUsd && <><br /><small style={{ textDecoration: "line-through", color: "var(--text-muted)" }}>{money(p.originalPriceUsd)}</small></>}
@@ -324,9 +342,12 @@ export default function AdminProductsPage() {
                 <div className="form-group">
                   <label className="form-label">Product Type *</label>
                   <select className="form-input" value={form.productType} onChange={(e) => setForm((f) => ({ ...f, productType: e.target.value }))}>
-                    {PRODUCT_TYPES.map((t) => <option key={t.slug} value={t.slug}>{t.name}</option>)}
+                    {withCurrent(types.map((t) => t.slug), form.productType).map((slug) => {
+                      const t = types.find((x) => x.slug === slug);
+                      return <option key={slug} value={slug}>{t ? `${t.name}${t.active ? "" : " (hidden)"}` : slug}</option>;
+                    })}
                   </select>
-                  <span className="form-hint">Decides which shop section it appears in.</span>
+                  <span className="form-hint">Decides which shop section it appears in. Manage types under Product Options.</span>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Stone</label>
@@ -334,12 +355,12 @@ export default function AdminProductsPage() {
                     <option value="">— None —</option>
                     {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
                   </select>
-                  <span className="form-hint">Manage stones under Admin → Categories.</span>
+                  <span className="form-hint">Manage stones under Product Options.</span>
                 </div>
                 <div className="form-group">
                   <label className="form-label">Bead Size</label>
                   <select className="form-input" value={form.beadSize} onChange={(e) => setForm((f) => ({ ...f, beadSize: e.target.value }))}>
-                    {BEAD_SIZES.map((s) => <option key={s} value={s}>{s || "— Not beaded —"}</option>)}
+                    {["", ...withCurrent(lists.beadSizes, form.beadSize)].map((s) => <option key={s} value={s}>{s || "— Not beaded —"}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
@@ -375,7 +396,7 @@ export default function AdminProductsPage() {
                 <div className="form-group">
                   <label className="form-label">Badge</label>
                   <select className="form-input" value={form.badge} onChange={(e) => setForm((f) => ({ ...f, badge: e.target.value }))}>
-                    {BADGES.map((b) => <option key={b} value={b}>{b || "None"}</option>)}
+                    {["", ...withCurrent(lists.badges, form.badge)].map((b) => <option key={b} value={b}>{b || "None"}</option>)}
                   </select>
                 </div>
                 <div className="form-group">
@@ -390,6 +411,30 @@ export default function AdminProductsPage() {
                   <label className="form-label">Full Description</label>
                   <textarea className="form-input" value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} />
                 </div>
+                <div className="form-group form-full">
+                  <div className="form-section-title">Extra details</div>
+                  <span className="form-hint">
+                    {attributes.some((a) => a.active)
+                      ? "Shown in the product page's Specifications. Leave blank to skip."
+                      : "Add your own fields (e.g. Chakra, Zodiac sign, Weight) under Product Options → Extra details."}
+                  </span>
+                </div>
+                {attributes.filter((a) => a.active).map((a) => {
+                  const value = form.attributes[a.id] || "";
+                  const set = (v: string) => setForm((f) => ({ ...f, attributes: { ...f.attributes, [a.id]: v } }));
+                  return (
+                    <div className="form-group" key={a.id}>
+                      <label className="form-label" htmlFor={`attr-${a.id}`}>{a.name}</label>
+                      {a.options.length ? (
+                        <select id={`attr-${a.id}`} className="form-input" value={value} onChange={(e) => set(e.target.value)}>
+                          {["", ...withCurrent(a.options, value)].map((o) => <option key={o} value={o}>{o || "— Not set —"}</option>)}
+                        </select>
+                      ) : (
+                        <input id={`attr-${a.id}`} className="form-input" value={value} maxLength={300} onChange={(e) => set(e.target.value)} />
+                      )}
+                    </div>
+                  );
+                })}
                 <div className="form-group form-full">
                   <label className="form-label">Product Images</label>
                   <ProductImageManager

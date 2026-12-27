@@ -7,6 +7,7 @@ import { adminProductUpdateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp } from "@/lib/rate-limit";
 import { logAudit } from "@/lib/audit";
 import { syncProductUploads } from "@/lib/product-images";
+import { cleanAttributeValues, productTypeExists } from "@/lib/catalogue-options";
 
 // ADMIN: update a product.
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -23,6 +24,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: formatZodError(parsed.error) }, { status: 400 });
   }
   const p = parsed.data;
+  if (p.productType && !(await productTypeExists(p.productType))) {
+    return NextResponse.json({ error: "Unknown product type. Add it under Product Options → Types first." }, { status: 400 });
+  }
 
   // When the image list is sent, its first entry is always the main image.
   const images = p.images?.filter(Boolean);
@@ -45,6 +49,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         imageUrl,
         images: images !== undefined ? JSON.stringify(images) : existing.images,
         badge: p.badge !== undefined ? p.badge : existing.badge,
+        attributes: p.attributes !== undefined ? cleanAttributeValues(p.attributes) : existing.attributes,
         active: p.active !== undefined ? p.active : existing.active,
         featured: p.featured !== undefined ? p.featured : existing.featured,
       },

@@ -13,11 +13,24 @@ import { productPath } from "@/lib/seo";
 import type { ProductDTO } from "@/lib/types";
 import { reviewsLabel, starString } from "@/lib/stars";
 import { isPriced } from "@/lib/pricing";
-import { getProductType } from "@/lib/product-types";
+import type { ProductDetail, ProductTypeInfo } from "@/lib/product-types";
 import { thumbnailFor } from "@/lib/product-thumbs";
 import { Icon } from "./Icon";
 
-export function ProductDetailClient({ product, guide }: { product: ProductDTO; guide?: { href: string; label: string } }) {
+export function ProductDetailClient({
+  product,
+  guide,
+  type,
+  stone,
+  details = [],
+}: {
+  product: ProductDTO;
+  guide?: { href: string; label: string };
+  type: ProductTypeInfo | null;
+  stone: { slug: string; name: string } | null;
+  /** Extra details from Admin → Product Options, already labelled and ordered. */
+  details?: ProductDetail[];
+}) {
   const { addToCart } = useCart();
   const { format } = useCurrency();
   const [activeImg, setActiveImg] = useState(product.imageUrl || product.images[0] || "/assets/placeholder.svg");
@@ -55,8 +68,10 @@ export function ProductDetailClient({ product, guide }: { product: ProductDTO; g
 
   const images = product.images.length ? product.images : [product.imageUrl || "/assets/placeholder.svg"];
   const priced = isPriced(product);
-  const type = getProductType(product.productType);
   const isBracelet = product.productType === "bracelets" || product.productType === "pyramid-bracelets";
+  // An extra detail named like a built-in row (e.g. "Origin") replaces it.
+  const custom = new Set(details.map((d) => d.label.trim().toLowerCase()));
+  const builtIn = (label: string) => !custom.has(label.toLowerCase());
   const isOut = product.stock === 0;
   const isLow = !isOut && product.stock <= product.lowStockThreshold;
   const maxQty = Math.max(1, Math.min(10, product.stock));
@@ -161,12 +176,16 @@ export function ProductDetailClient({ product, guide }: { product: ProductDTO; g
               <h2 className="specs-title">Specifications</h2>
               <dl className="specs-list">
                 {type && <div className="spec-row"><dt>Type</dt><dd>{type.singular}</dd></div>}
-                <div className="spec-row"><dt>Material</dt><dd>{product.material}</dd></div>
+                {stone && <div className="spec-row"><dt>Stone</dt><dd><Link href={`/shop?cat=${encodeURIComponent(stone.slug)}`}>{stone.name}</Link></dd></div>}
+                {product.material && <div className="spec-row"><dt>Material</dt><dd>{product.material}</dd></div>}
                 {type?.beaded && product.beadSize && <div className="spec-row"><dt>Bead Size</dt><dd>{product.beadSize} diameter</dd></div>}
-                {isBracelet && <div className="spec-row"><dt>Wrist Size</dt><dd>Adjustable — fits 15–20cm wrists</dd></div>}
-                {product.productType === "anklets" && <div className="spec-row"><dt>Fit</dt><dd>Adjustable to most ankles</dd></div>}
-                {product.productType !== "certificates" && <div className="spec-row"><dt>Origin</dt><dd>Natural stone</dd></div>}
-                {isBracelet && <div className="spec-row"><dt>Packaging</dt><dd>Arise Numero gift box included</dd></div>}
+                {builtIn("Wrist Size") && isBracelet && <div className="spec-row"><dt>Wrist Size</dt><dd>Adjustable — fits 15–20cm wrists</dd></div>}
+                {builtIn("Fit") && product.productType === "anklets" && <div className="spec-row"><dt>Fit</dt><dd>Adjustable to most ankles</dd></div>}
+                {builtIn("Origin") && product.productType !== "certificates" && <div className="spec-row"><dt>Origin</dt><dd>Natural stone</dd></div>}
+                {builtIn("Packaging") && isBracelet && <div className="spec-row"><dt>Packaging</dt><dd>Arise Numero gift box included</dd></div>}
+                {details.map((d) => (
+                  <div className="spec-row" key={d.label}><dt>{d.label}</dt><dd>{d.value}</dd></div>
+                ))}
               </dl>
             </div>
 
