@@ -80,18 +80,28 @@ export default function AdminSettingsPage() {
                 <label className="form-label">Support Email</label>
                 <input className="form-input" value={config.supportEmail} onChange={(e) => setConfig({ ...config, supportEmail: e.target.value })} />
               </div>
-              <div className="form-group">
-                <label className="form-label">Standard Shipping (USD)</label>
-                <input type="number" step="0.01" className="form-input" value={config.standardShippingUsd} onChange={(e) => setConfig({ ...config, standardShippingUsd: parseFloat(e.target.value) || 0 })} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Express Shipping (USD)</label>
-                <input type="number" step="0.01" className="form-input" value={config.expressShippingUsd} onChange={(e) => setConfig({ ...config, expressShippingUsd: parseFloat(e.target.value) || 0 })} />
-              </div>
-              <div className="form-group">
-                <label className="form-label">Free Shipping Threshold (USD)</label>
-                <input type="number" step="0.01" className="form-input" value={config.freeShippingThresholdUsd} onChange={(e) => setConfig({ ...config, freeShippingThresholdUsd: parseFloat(e.target.value) || 0 })} />
-              </div>
+              <RupeeField
+                id="ship-standard"
+                label="Standard Shipping (₹)"
+                usd={config.standardShippingUsd}
+                inrRate={config.exchangeRates.INR}
+                onChange={(usd) => setConfig({ ...config, standardShippingUsd: usd })}
+              />
+              <RupeeField
+                id="ship-express"
+                label="Express Shipping (₹)"
+                usd={config.expressShippingUsd}
+                inrRate={config.exchangeRates.INR}
+                onChange={(usd) => setConfig({ ...config, expressShippingUsd: usd })}
+              />
+              <RupeeField
+                id="ship-free"
+                label="Free Shipping on orders over (₹)"
+                hint="Standard shipping is free once the cart (after any coupon) reaches this amount. Enter 0 to always charge shipping."
+                usd={config.freeShippingThresholdUsd}
+                inrRate={config.exchangeRates.INR}
+                onChange={(usd) => setConfig({ ...config, freeShippingThresholdUsd: usd })}
+              />
               <div className="form-full">
                 <label className="form-label" htmlFor="announcement-text">Announcement bar</label>
                 <input
@@ -218,5 +228,45 @@ export default function AdminSettingsPage() {
 
       {ToastEl}
     </>
+  );
+}
+
+// A shipping amount typed in rupees. Prices are stored in US dollars, so it's
+// converted with the INR rate below (Currency exchange rates); the dollar
+// figure is shown underneath. Keeps the typed text while editing so the box
+// doesn't jump as the value is converted back and forth.
+function RupeeField({ id, label, hint, usd, inrRate, onChange }: {
+  id: string;
+  label: string;
+  hint?: string;
+  usd: number;
+  inrRate: number;
+  onChange: (usd: number) => void;
+}) {
+  const rate = inrRate > 0 ? inrRate : 1;
+  const shown = String(Math.round(usd * rate * 100) / 100);
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <div className="form-group">
+      <label className="form-label" htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        type="number"
+        min={0}
+        step="any"
+        inputMode="decimal"
+        className="form-input"
+        value={draft ?? shown}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          const inr = parseFloat(e.target.value);
+          onChange(Number.isFinite(inr) && inr > 0 ? Math.round((inr / rate) * 1e6) / 1e6 : 0);
+        }}
+        onBlur={() => setDraft(null)}
+      />
+      <p className="form-hint" style={{ marginTop: 4 }}>
+        {hint ? `${hint} ` : ""}= ${usd.toFixed(2)} at ₹{rate} per $1.
+      </p>
+    </div>
   );
 }
