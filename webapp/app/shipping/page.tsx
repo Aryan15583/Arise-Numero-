@@ -4,7 +4,8 @@ import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { getSiteConfig } from "@/lib/site-config";
-import { DISPATCH_TIME, EXPRESS_TIME, SHIPPING_REGIONS, inrAndUsd } from "@/lib/shipping";
+import { Price } from "@/components/Price";
+import { DISPATCH_TIME, EXPRESS_TIME, SHIPPING_REGIONS } from "@/lib/shipping";
 
 export const metadata = pageMetadata({
   title: "Shipping & Delivery Policy",
@@ -19,8 +20,8 @@ export const revalidate = 300;
 
 export default async function ShippingPage() {
   const config = await getSiteConfig();
-  const inr = config.exchangeRates.INR;
-  const money = (usd: number) => inrAndUsd(usd, inr);
+  // Amounts follow the currency chosen in the header.
+  const money = (usd: number) => <Price usd={usd} />;
   const email = config.supportEmail || "arisenumero@gmail.com";
 
   return (
@@ -83,7 +84,7 @@ export default async function ShippingPage() {
                 </tbody>
               </table>
               <p className="info-note">
-                The free-shipping amount is checked after any coupon discount and applies to Standard Shipping. Prices are set in US dollars; rupee amounts are converted at our current rate and may differ by a few paise from the amount shown at checkout.
+                The free-shipping amount is checked after any coupon discount and applies to Standard Shipping. Amounts are shown in the currency you choose at the top of the page.
               </p>
             </section>
 

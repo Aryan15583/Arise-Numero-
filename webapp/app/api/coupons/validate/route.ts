@@ -22,7 +22,11 @@ export async function POST(req: NextRequest) {
   const row = await prisma.coupon.findUnique({ where: { code } });
   const check = checkCoupon(row, parsed.data.subtotalUsd);
   if (!row || !check.ok) {
-    return NextResponse.json({ valid: false, message: check.ok ? "Invalid or expired coupon code." : check.message });
+    return NextResponse.json({
+      valid: false,
+      message: check.ok ? "Invalid or expired coupon code." : check.message,
+      minOrderUsd: check.ok ? undefined : check.minOrderUsd,
+    });
   }
   return NextResponse.json({
     valid: true,
