@@ -4,6 +4,7 @@ import { Footer } from "@/components/Footer";
 import { BookingClient } from "@/components/BookingClient";
 import { pageMetadata } from "@/lib/seo";
 import { Icon } from "@/components/Icon";
+import { getReadingPlans } from "@/lib/reading-plans";
 
 export const metadata = pageMetadata({
   title: "Book a Numerology Reading",
@@ -14,6 +15,7 @@ export const metadata = pageMetadata({
 
 export default async function BookingPage({ searchParams }: { searchParams: Promise<{ package?: string | string[] }> }) {
   const { package: pkg } = await searchParams;
+  const plans = await getReadingPlans();
   return (
     <>
       <Header />
@@ -35,7 +37,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
 
-        <BookingClient initialPackage={typeof pkg === "string" ? pkg : undefined} />
+        <BookingClient plans={plans} initialPackage={typeof pkg === "string" ? pkg : undefined} />
       </main>
       <Footer />
     </>

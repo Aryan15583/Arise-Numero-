@@ -3,6 +3,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Icon } from "@/components/Icon";
 import { ReadingPlans } from "@/components/guides/ReadingPlans";
+import { getReadingPlans } from "@/lib/reading-plans";
 import { LIFE_PATH_GUIDES, lifePathPath } from "@/lib/guides/life-path";
 import { CRYSTAL_GUIDES, crystalPath } from "@/lib/guides/crystals";
 import { RUDRAKSHA_PATH } from "@/lib/guides/rudraksha";
@@ -21,6 +22,7 @@ export const metadata = pageMetadata({
 
 export default async function GuidesPage() {
   const images = await getStoneImages();
+  const plans = await getReadingPlans();
   return (
     <>
       <Header />
@@ -107,7 +109,7 @@ export default async function GuidesPage() {
           </div>
         </section>
 
-        <ReadingPlans heading="Want the full picture?" intro="Guides describe numbers in general. A personal reading is prepared from your own name and date of birth." />
+        <ReadingPlans plans={plans} heading="Want the full picture?" intro="Guides describe numbers in general. A personal reading is prepared from your own name and date of birth." />
       </main>
       <Footer />
     </>

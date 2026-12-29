@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Price } from "@/components/Price";
-import { READING_PACKAGES } from "@/lib/reading-packages";
+import { getReadingPlans } from "@/lib/reading-plans";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { NumerologyCalculator } from "@/components/NumerologyCalculator";
@@ -14,7 +14,11 @@ export const metadata = pageMetadata({
   path: "/numerology",
 });
 
-export default function NumerologyPage() {
+// The "From" price follows Admin → Reading Plans.
+export const revalidate = 300;
+
+export default async function NumerologyPage() {
+  const plans = await getReadingPlans();
   return (
     <>
       <Header />
@@ -83,17 +87,17 @@ export default function NumerologyPage() {
             <div>
               <h2 id="readings-cta-heading" className="section-title">Personalised Numerology Readings</h2>
               <p>
-                Go beyond the free calculator with a comprehensive, handcrafted report from our experienced numerologist.
-                Includes all core numbers, personal year forecast, and compatibility insights.
+                Go beyond the free calculator with a personal, handcrafted report from our experienced numerologist —
+                for your name or your mobile number.
               </p>
               <ul className="reading-includes">
-                <li>✓ Life Path, Expression &amp; Soul Urge numbers decoded</li>
-                <li>✓ Personal Year &amp; monthly forecast</li>
-                <li>✓ Relationship compatibility overview</li>
-                <li>✓ Career &amp; life purpose deep dive, with a live session</li>
-                <li>✓ Written PDF report, delivered in 3–7 business days</li>
+                <li>✓ Lo-Shu grid and name number analysis</li>
+                <li>✓ Mobile number prediction and a recommended number</li>
+                <li>✓ Next five years predictions</li>
+                <li>✓ Remedies for missing numbers, lucky numbers and colours</li>
+                <li>✓ Written report, delivered by email</li>
               </ul>
-              <div className="reading-price-note">From <strong className="reading-price"><Price usd={Math.min(...READING_PACKAGES.map((p) => p.price))} /></strong></div>
+              {plans.length > 0 && <div className="reading-price-note">From <strong className="reading-price"><Price usd={Math.min(...plans.map((p) => p.price))} /></strong></div>}
               <Link href="/booking" className="btn btn-primary btn-lg">Book a Reading →</Link>
             </div>
             <div className="readings-cta-visual" aria-hidden="true">

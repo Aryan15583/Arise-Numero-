@@ -105,7 +105,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "Your Expression number, showing where your discipline will pay off the most",
       "Your Soul Urge, which often reveals a creative or adventurous side many 4s keep hidden",
       "A Personal Year and monthly forecast to plan big moves around your natural cycles",
-      "Career and life purpose guidance in a live session with your numerologist",
+      "Next five years predictions, so you can plan big moves around your natural cycles",
     ],
   },
   {
@@ -168,7 +168,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "Your Expression number, showing how to share your insight with the world",
       "Your Soul Urge, explaining the inner longing many 7s spend years trying to name",
       "Your Personal Year cycle: when to study and withdraw, and when to step forward",
-      "A live session to explore life purpose questions in depth",
+      "Next five years predictions to see where your path is heading",
     ],
   },
   {
@@ -189,7 +189,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "Your Expression number, revealing the field where your ambition pays off best",
       "Your Soul Urge, showing what success actually needs to look like for you to feel fulfilled",
       "Your Personal Year forecast: the years for expansion, and the years for caution",
-      "A career and life purpose deep dive in a live session",
+      "A health and wealth analysis alongside your next five years predictions",
     ],
   },
   {
@@ -231,7 +231,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "How your master number interacts with your Expression and Soul Urge numbers",
       "When to live fully as an 11, and when the grounding 2 energy serves you better",
       "Your Personal Year forecast, so your sensitivity works with your timing",
-      "A live session with your numerologist to explore your calling",
+      "Next five years predictions to help you plan around your calling",
     ],
   },
   {
@@ -252,7 +252,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "How your master number works with your other core numbers",
       "When to step into the full 22 vision and when to rely on the steady 4",
       "Your Personal Year forecast for timing major projects",
-      "A career and life purpose deep dive in a live session",
+      "A health and wealth analysis alongside your next five years predictions",
     ],
   },
   {
@@ -273,7 +273,7 @@ const guides: Omit<LifePathGuide, "title">[] = [
       "Whether your chart supports living fully as a 33, or through its 6 energy",
       "Your Expression and Soul Urge numbers and how they shape your calling",
       "Your Personal Year forecast for timing your plans",
-      "A live session to explore your life purpose in depth",
+      "Remedies for your missing numbers, with lucky numbers and colours",
     ],
   },
 ];

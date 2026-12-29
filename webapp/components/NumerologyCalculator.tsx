@@ -129,7 +129,7 @@ export function NumerologyCalculator() {
               These are the headline meanings. Your <strong>personal reading</strong> explains how your four numbers work
               together, and what your year ahead holds.
             </p>
-            <Link href="/booking?package=full#booking-form-section" className="btn btn-primary btn-lg">Get My Full Reading</Link>
+            <Link href="/booking#packages-heading" className="btn btn-primary btn-lg">Get My Full Reading</Link>
           </div>
 
           <div className="results-disclaimer" role="note">
