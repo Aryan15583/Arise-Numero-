@@ -2,6 +2,7 @@ import { ImageResponse } from "next/og";
 import { prisma } from "@/lib/db";
 import { SITE_NAME, truncate } from "@/lib/seo";
 import { logoSealDataUrl } from "@/lib/brand-image";
+import { getSiteConfig } from "@/lib/site-config";
 
 export const alt = `${SITE_NAME} crystal`;
 export const size = { width: 1200, height: 630 };
@@ -17,7 +18,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
 
   const name = product?.active ? product.name : SITE_NAME;
   const material = product?.active ? truncate(product.material, 70) : "Authentic crystals";
-  const price = product?.active ? `$${product.priceUsd.toFixed(2)}` : "";
+  // Shown in rupees (the shop's main currency) at the INR rate set in
+  // Admin → Settings; one image is shared by everyone, so it can't follow
+  // each visitor's currency menu.
+  const inrRate = (await getSiteConfig()).exchangeRates.INR;
+  const price = product?.active && product.priceUsd > 0 ? formatInr(product.priceUsd * inrRate) : "";
   const seal = await logoSealDataUrl();
 
   return new ImageResponse(
@@ -52,4 +57,11 @@ export default async function Image({ params }: { params: Promise<{ id: string }
     ),
     size
   );
+}
+
+// "₹1,670" or "₹1,919.67" (Indian digit grouping; whole amounts drop the paise).
+function formatInr(amount: number): string {
+  const rounded = Math.round(amount * 100) / 100;
+  const whole = Number.isInteger(rounded);
+  return `₹${rounded.toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
 }
