@@ -35,6 +35,13 @@ export const bookingCreateSchema = z.object({
   firstName: z.string().max(100).optional().nullable(),
   lastName: z.string().max(100).optional().nullable(),
   clientEmail: z.string().email(),
+  // Digits with optional +, spaces, dashes or brackets, e.g. +91 98765 43210.
+  clientPhone: z
+    .string()
+    .trim()
+    .max(25)
+    .regex(/^\+?[0-9][0-9\s()-]{5,23}$/, "Please enter a valid contact number.")
+    .refine((v) => v.replace(/\D/g, "").length >= 7, "Please enter a valid contact number."),
   birthName: z.string().min(1).max(200),
   dateOfBirth: z.string().min(1),
   packageSelected: z.string().max(60).optional().nullable(),

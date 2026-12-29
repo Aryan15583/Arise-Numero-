@@ -204,6 +204,7 @@ model Booking {
   firstName       String?  @map("first_name")
   lastName        String?  @map("last_name")
   clientEmail     String   @map("client_email")
+  clientPhone     String?  @map("client_phone")
   birthName       String   @map("birth_name")
   dateOfBirth     String   @map("date_of_birth")
   packageSelected String?  @map("package_selected")

@@ -73,6 +73,7 @@ export function serializeBooking(b: Booking) {
     firstName: b.firstName,
     lastName: b.lastName,
     clientEmail: b.clientEmail,
+    clientPhone: b.clientPhone,
     birthName: b.birthName,
     dateOfBirth: b.dateOfBirth,
     packageSelected: b.packageSelected,

@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
       firstName: b.firstName || null,
       lastName: b.lastName || null,
       clientEmail: b.clientEmail,
+      clientPhone: b.clientPhone,
       birthName: b.birthName,
       dateOfBirth: b.dateOfBirth,
       packageSelected: pkg?.label || b.packageSelected || null,
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
   await sendEmail({ to: booking.clientEmail, subject, html });
   await notifyAdmin(
     `New booking — ${booking.packageSelected || "reading"}`,
-    `<p>${escapeHtml(booking.clientEmail)} booked a ${escapeHtml(booking.packageSelected || "reading")}.</p>`
+    `<p>${escapeHtml(booking.clientEmail)} (${escapeHtml(booking.clientPhone || "no phone")}) booked a ${escapeHtml(booking.packageSelected || "reading")}.</p>`
   );
 
   return NextResponse.json(serializeBooking(booking), { status: 201 });

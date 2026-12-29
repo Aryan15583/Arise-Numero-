@@ -71,6 +71,7 @@ export type BookingDTO = {
   firstName: string | null;
   lastName: string | null;
   clientEmail: string;
+  clientPhone: string | null;
   birthName: string;
   dateOfBirth: string;
   packageSelected: string | null;

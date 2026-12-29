@@ -45,6 +45,7 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [birthName, setBirthName] = useState("");
   const [dob, setDob] = useState("");
   const age = dob ? ageFromDob(dob) : null;
@@ -81,7 +82,8 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedPackage) return setError("Please select a reading package above.");
-    if (!firstName || !lastName || !email || !birthName || !dob) return setError("Please fill in all required fields.");
+    if (!firstName || !lastName || !email || !phone.trim() || !birthName || !dob) return setError("Please fill in all required fields.");
+    if (phone.replace(/\D/g, "").length < 7) return setError("Please enter a valid contact number.");
     if (isPremium && !sessionDate) return setError("Please select a preferred session date for your live session.");
     if (age === null) return setError("Please enter a valid date of birth.");
     if (minor && !guardianConsent) return setError("For someone under 18, a parent or guardian must confirm their consent below.");
@@ -97,6 +99,7 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
           firstName,
           lastName,
           clientEmail: email,
+          clientPhone: phone.trim(),
           birthName,
           dateOfBirth: dob,
           packageSelected: selectedPackage,
@@ -198,6 +201,11 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
                     <label className="form-label" htmlFor="book-email">Email Address <span className="required">*</span></label>
                     <input type="email" id="book-email" className="form-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="your@email.com" />
                     <p className="form-hint">Your completed reading will be delivered to this email address.</p>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="book-phone">Contact Number <span className="required">*</span></label>
+                    <input type="tel" id="book-phone" className="form-input" autoComplete="tel" inputMode="tel" maxLength={25} value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" />
+                    <p className="form-hint">We&apos;ll use this only if we need to reach you about your reading.</p>
                   </div>
                   <div className="form-group">
                     <label className="form-label" htmlFor="book-birth-name">Full Birth Name <span className="required">*</span></label>

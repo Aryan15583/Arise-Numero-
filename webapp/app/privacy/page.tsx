@@ -58,7 +58,7 @@ export default function PrivacyPage() {
               <h3>2.1 Data You Provide Directly</h3>
               <ul>
                 <li><strong>Purchase data:</strong> Name, email, shipping address, phone number, order details</li>
-                <li><strong>Numerology booking data:</strong> Full birth name and date of birth, collected strictly to prepare the reading you book</li>
+                <li><strong>Numerology booking data:</strong> Full birth name and date of birth, collected strictly to prepare the reading you book, and a contact number so we can reach you about your booking</li>
                 <li><strong>Reviews:</strong> The name you choose to display, your rating and review, and your email (never published)</li>
                 <li><strong>Communication data:</strong> Messages sent via our contact form</li>
                 <li><strong>Marketing preferences:</strong> Whether you opt in to receive promotional emails</li>
