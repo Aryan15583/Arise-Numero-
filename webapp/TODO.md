@@ -320,3 +320,52 @@ Category" row on the home page.
       current pictures are rendered illustrations.
 - [ ] Rings: add your available ring sizes to each ring's description, or ask
       customers to contact you for sizing (the description already says so).
+
+## 16. WhatsApp booking alerts (Meta WhatsApp Cloud API)
+
+Every new booking can also send a WhatsApp message to your phone, for example:
+"New booking on Arise Numero: Mobile Numerology (₹7,514). Customer: Priya Sharma,
++91 91234 56789. See full details in Admin, Bookings." The email alert keeps working
+either way. Meta's screens change from time to time, so the names below may differ slightly.
+
+1. **Create the app.** At developers.facebook.com → My Apps → **Create app**, choose the
+   WhatsApp use case ("Connect with customers through WhatsApp"), and create or pick
+   your Meta Business portfolio.
+2. **Get the phone number ID.** In the app, open WhatsApp → **API Setup**. Meta gives
+   you a free **test number** and shows its **Phone number ID**. To use the test number,
+   add your own WhatsApp number under "To" and verify it with the code Meta sends.
+   For the long run, **add your own sending number** there instead. It must be a number
+   that is *not* in use in the normal WhatsApp app, and not the number you want the
+   alerts on.
+3. **Create the message template.** In WhatsApp Manager → **Message templates** →
+   **Create template**:
+   - Category **Utility**, name **`new_booking_alert`**, language **English**.
+   - Body, exactly:
+     `New booking on Arise Numero: {{1}} ({{2}}). Customer: {{3}}, {{4}}. See full details in Admin, Bookings.`
+   - Sample values: `Mobile Numerology`, `₹7,514`, `Priya Sharma`, `+91 91234 56789`.
+   - Submit it. Approval usually takes minutes, sometimes up to a day.
+   - If you pick "English (US)" instead of "English", also set
+     `WHATSAPP_TEMPLATE_LANG` = `en_US` in Vercel.
+4. **Get a permanent access token.** The token on the API Setup page expires after
+   24 hours, so only use it for a first try.
+   - In business.facebook.com → Settings → Users → **System users**, add a system user
+     (Admin role).
+   - **Assign assets**: the app and your WhatsApp account.
+   - **Generate token** for the app with the `whatsapp_business_messaging` and
+     `whatsapp_business_management` permissions, and expiry **Never**.
+5. **Add a payment method** in WhatsApp Manager. Meta charges a small fee per
+   alert, roughly ₹0.15 in India.
+6. **Add the keys in Vercel.** Under Settings → Environment Variables (Production), add:
+   - `WHATSAPP_TOKEN`: the system-user token (mark it Sensitive)
+   - `WHATSAPP_PHONE_NUMBER_ID`: the Phone number ID (not the phone number itself)
+
+   Then go to **Deployments**, open the latest one, and click **⋯ → Redeploy**.
+7. **Turn it on.** In Admin → Settings → New booking alerts, switch on **"Also send me a
+   WhatsApp message"** and check the badge says "WhatsApp keys set". Type your WhatsApp
+   number with the country code, click **Send test message**, then **Save Store
+   Settings**.
+
+If the test fails, the message on screen explains why: an expired token, a template that
+isn't approved yet, a number not on the test number's list, or a wrong phone number ID.
+Failed alerts also appear in Vercel's Logs as `[whatsapp]`. A failed WhatsApp alert never
+stops the booking.

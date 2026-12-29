@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { serializeBooking } from "@/lib/serialize";
 import { sendEmail, bookingConfirmationEmail, bookingAlertEmail } from "@/lib/email";
 import { getSiteUrl } from "@/lib/seo";
+import { sendWhatsAppBookingAlert } from "@/lib/whatsapp";
 import { bookingCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { getReadingPlans } from "@/lib/reading-plans";
@@ -83,6 +84,17 @@ export async function POST(req: NextRequest) {
         .filter((a): a is string => !!a)
     );
     for (const addr of to) await sendEmail({ to: addr, ...alert, replyTo: booking.clientEmail });
+  }
+
+  // WhatsApp copy (Admin → Settings → New booking alerts). Failures are
+  // logged and never affect the booking.
+  if (config.whatsappAlertsEnabled && config.whatsappAlertNumber) {
+    await sendWhatsAppBookingAlert(config.whatsappAlertNumber, {
+      plan: booking.packageSelected || "Reading",
+      price: booking.packagePriceUsd != null ? `₹${Math.round(booking.packagePriceUsd * config.exchangeRates.INR).toLocaleString("en-IN")}` : "-",
+      name: [booking.firstName, booking.lastName].filter(Boolean).join(" ") || booking.birthName,
+      phone: booking.clientPhone || "no number given",
+    });
   }
 
   return NextResponse.json(serializeBooking(booking), { status: 201 });

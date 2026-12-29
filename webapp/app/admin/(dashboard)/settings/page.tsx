@@ -10,6 +10,8 @@ type SiteConfig = {
   supportEmail: string;
   bookingAlertsEnabled: boolean;
   bookingAlertEmail: string;
+  whatsappAlertsEnabled: boolean;
+  whatsappAlertNumber: string;
   standardShippingUsd: number;
   expressShippingUsd: number;
   freeShippingThresholdUsd: number;
@@ -19,7 +21,7 @@ type SiteConfig = {
   exchangeRates: { USD: number; INR: number; EUR: number; GBP: number; AUD: number };
   paymentMethods: Record<MethodId, boolean>;
   // Read-only: whether each gateway's keys are set in Vercel (and its mode).
-  gateways?: { razorpay: string | null; cashfree: string | null; paypal: string | null };
+  gateways?: { razorpay: string | null; cashfree: string | null; paypal: string | null; whatsapp?: string | null };
 };
 
 type MethodId = "cod" | "razorpay" | "cashfree" | "paypal" | "bank_transfer";
@@ -124,6 +126,13 @@ export default function AdminSettingsPage() {
                     </p>
                   </>
                 )}
+                <WhatsAppAlertField
+                  enabled={!!config.whatsappAlertsEnabled}
+                  number={config.whatsappAlertNumber || ""}
+                  keysSet={!!config.gateways?.whatsapp}
+                  onChange={(patch) => setConfig({ ...config, ...patch })}
+                  showToast={showToast}
+                />
               </div>
               <MoneyField
                 id="ship-standard"
@@ -353,4 +362,77 @@ function currencySymbol(code: string): string {
   } catch {
     return code;
   }
+}
+
+// WhatsApp copy of the booking alert: switch, number box, whether the Meta
+// keys are set in Vercel, and a test button that sends the real template.
+function WhatsAppAlertField({
+  enabled,
+  number,
+  keysSet,
+  onChange,
+  showToast,
+}: {
+  enabled: boolean;
+  number: string;
+  keysSet: boolean;
+  onChange: (patch: { whatsappAlertsEnabled?: boolean; whatsappAlertNumber?: string }) => void;
+  showToast: (msg: string, kind?: "success" | "error") => void;
+}) {
+  const [testing, setTesting] = useState(false);
+  async function sendTest() {
+    setTesting(true);
+    try {
+      await adminFetchJson("/api/admin/whatsapp-test", { method: "POST", body: JSON.stringify({ number }) });
+      showToast("✅ Test message sent — check WhatsApp on that phone.");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not send the test message.", "error");
+    } finally {
+      setTesting(false);
+    }
+  }
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div className="toggle-wrap" style={{ marginTop: 0, marginBottom: 8 }}>
+        <button
+          type="button"
+          className={`toggle ${enabled ? "on" : ""}`}
+          aria-pressed={enabled}
+          aria-label="Also send me a WhatsApp message"
+          onClick={() => onChange({ whatsappAlertsEnabled: !enabled })}
+        />
+        <span className="toggle-label">
+          Also send me a WhatsApp message{" "}
+          <span className={`badge ${keysSet ? "badge-active" : "badge-inactive"}`} style={{ marginLeft: 6 }}>
+            {keysSet ? "WhatsApp keys set" : "WhatsApp keys not set"}
+          </span>
+        </span>
+      </div>
+      {enabled && (
+        <>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <input
+              id="whatsapp-alert-number"
+              className="form-input"
+              type="tel"
+              inputMode="tel"
+              style={{ flex: "1 1 220px" }}
+              value={number}
+              placeholder="+91 98765 43210"
+              aria-label="WhatsApp number for booking alerts"
+              onChange={(e) => onChange({ whatsappAlertNumber: e.target.value })}
+            />
+            <button type="button" className="btn btn-ghost" onClick={sendTest} disabled={testing || !keysSet || !number.trim()}>
+              {testing ? "Sending…" : "Send test message"}
+            </button>
+          </div>
+          <p className="form-hint">
+            {keysSet
+              ? "Your WhatsApp number with the country code. Save the settings to start getting alerts; the test uses the number in the box."
+              : "Add WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in Vercel and redeploy first (steps in TODO.md). Until then no WhatsApp message is sent."}
+          </p>
+        </>
+      )}
+    </div>
+  );
 }
