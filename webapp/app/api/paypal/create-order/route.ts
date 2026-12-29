@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { checkCoupon } from "@/lib/coupons";
 import { recordOrderEvent } from "@/lib/order-events";
+import { freeGiftForOrder } from "@/lib/free-gifts";
+import { getSiteConfig } from "@/lib/site-config";
 import type { CartLine, ResolvedCartLine, ShippingAddress } from "@/lib/types";
 
 const PAYPAL_MODE = process.env.PAYPAL_MODE === "live" ? "live" : "sandbox";
@@ -108,6 +110,7 @@ export async function POST(req: NextRequest) {
         status: "pending",
         paymentMethod: "paypal",
         paymentReference: ppOrder.id,
+        freeGift: await freeGiftForOrder(subtotal, discount, (await getSiteConfig()).exchangeRates.INR),
       },
     });
     await recordOrderEvent(created.id, "pending", "Awaiting payment");

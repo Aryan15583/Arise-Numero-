@@ -3,6 +3,8 @@
 // announcement bar…) instead of each one making its own request.
 // A shop type for the phone menu (only types that have products on sale).
 export type MenuProductType = { slug: string; name: string; image: string | null };
+// A free-gift tier: orders worth at least minInr (after coupon, before shipping) get the gift.
+export type PublicFreeGift = { minInr: number; gift: string; image: string | null };
 
 export type PublicConfig = {
   paypalClientId: string | null;
@@ -18,6 +20,7 @@ export type PublicConfig = {
   announcementText: string;
   announcementLink: string;
   productTypes: MenuProductType[];
+  freeGifts: PublicFreeGift[];
 };
 
 let pending: Promise<PublicConfig | null> | null = null;

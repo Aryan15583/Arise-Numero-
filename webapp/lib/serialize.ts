@@ -62,6 +62,7 @@ export function serializeOrder(o: Order): OrderDTO {
     paymentReference: o.paymentReference,
     trackingNumber: o.trackingNumber,
     carrier: o.carrier,
+    freeGift: o.freeGift,
     date: o.date.toISOString(),
   };
 }

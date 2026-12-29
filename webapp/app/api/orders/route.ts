@@ -10,6 +10,7 @@ import { CouponError, OutOfStockError } from "@/lib/errors";
 import { checkCoupon } from "@/lib/coupons";
 import { notifyLowStock, takeStock } from "@/lib/inventory";
 import { recordOrderEvent } from "@/lib/order-events";
+import { freeGiftForOrder } from "@/lib/free-gifts";
 import type { ResolvedCartLine } from "@/lib/types";
 
 function computeTotals(
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
           totalUsd: total,
           status: "pending",
           paymentMethod: paymentMethod || "cod",
+          freeGift: await freeGiftForOrder(subtotal, discount, config.exchangeRates.INR),
         },
       });
 

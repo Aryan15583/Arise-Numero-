@@ -6,6 +6,7 @@ import { lineLimit, useCart } from "./CartContext";
 import { useCurrency } from "./CurrencyContext";
 import { getPublicConfig } from "@/lib/public-config";
 import { Icon } from "./Icon";
+import { FreeGiftNotice } from "./FreeGiftNotice";
 
 export function CartPageClient() {
   const { items, removeFromCart, updateQty, subtotalUsd } = useCart();
@@ -212,6 +213,8 @@ export function CartPageClient() {
             </div>
           </div>
         )}
+
+        <FreeGiftNotice amountUsd={afterDiscount} />
 
         <dl className="summary-breakdown" aria-label="Cost breakdown">
           <div className="summary-row">
