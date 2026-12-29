@@ -15,18 +15,28 @@ import crypto from "node:crypto";
 // against a mock server; leave it unset in production.
 const API_BASE = process.env.RAZORPAY_API_BASE || "https://api.razorpay.com/v1";
 
+// Trimmed: a space or line break pasted along with a key makes Razorpay
+// answer "Authentication failed".
+const keyId = () => (process.env.RAZORPAY_KEY_ID || "").trim();
+const keySecret = () => (process.env.RAZORPAY_KEY_SECRET || "").trim();
+
+/** The public Key Id, sent to the browser to open Razorpay's payment window. */
+export function razorpayKeyId(): string {
+  return keyId();
+}
+
 export function isRazorpayConfigured(): boolean {
-  return !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
+  return !!(keyId() && keySecret());
 }
 
 /** "test" for rzp_test_ keys, else "live" — shown in Admin → Settings. */
 export function razorpayMode(): "test" | "live" {
-  return process.env.RAZORPAY_KEY_ID?.startsWith("rzp_test_") ? "test" : "live";
+  return keyId().startsWith("rzp_test_") ? "test" : "live";
 }
 
 async function api<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   if (!isRazorpayConfigured()) throw new Error("Razorpay is not configured on this server.");
-  const auth = Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
+  const auth = Buffer.from(`${keyId()}:${keySecret()}`).toString("base64");
   const resp = await fetch(`${API_BASE}${path}`, {
     method: init?.method || "GET",
     headers: { Authorization: `Basic ${auth}`, "Content-Type": "application/json" },
@@ -36,6 +46,9 @@ async function api<T>(path: string, init?: { method?: string; body?: unknown }):
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
     console.error(`Razorpay ${init?.method || "GET"} ${path} failed:`, data?.error || data);
+    if (resp.status === 401) {
+      throw new Error("Razorpay rejected the API keys (Authentication failed). Check that RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET in Vercel are from the same key and the same mode.");
+    }
     throw new Error(data?.error?.description || "Razorpay request failed.");
   }
   return data as T;
@@ -81,7 +94,7 @@ export async function isRazorpayOrderPaid(razorpayOrderId: string): Promise<{ pa
 
 /** Checks the X-Razorpay-Signature header against the exact raw body. */
 export function verifyRazorpayWebhookSignature(rawBody: string, signature: string): boolean {
-  const secret = process.env.RAZORPAY_WEBHOOK_SECRET;
+  const secret = process.env.RAZORPAY_WEBHOOK_SECRET?.trim();
   if (!secret) return false;
   const expected = crypto.createHmac("sha256", secret).update(rawBody).digest("hex");
   try {
