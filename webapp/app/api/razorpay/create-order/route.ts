@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { createRazorpayOrder, isRazorpayConfigured } from "@/lib/razorpay";
+import { createRazorpayOrder, isRazorpayConfigured, razorpayKeyId } from "@/lib/razorpay";
 import { razorpayCreateOrderSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { recordOrderEvent } from "@/lib/order-events";
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const { customer } = parsed.data;
     return NextResponse.json({
       orderId: order.id,
-      keyId: process.env.RAZORPAY_KEY_ID, // public key id, meant for the browser
+      keyId: razorpayKeyId(), // public key id, meant for the browser
       razorpayOrderId: rzp.id,
       amount: rzp.amount,
       currency: rzp.currency,
@@ -45,7 +45,11 @@ export async function POST(req: NextRequest) {
   } catch (err) {
     await prisma.order.update({ where: { id: order.id }, data: { status: "failed" } });
     await recordOrderEvent(order.id, "failed", "Could not start payment");
-    const message = err instanceof Error ? err.message : "Could not start Razorpay checkout.";
+    // Key problems are for the shop owner (and the server log), not the shopper.
+    const raw = err instanceof Error ? err.message : "";
+    const message = raw.startsWith("Razorpay rejected the API keys")
+      ? "Online payment is temporarily unavailable. Please choose another payment method or try again later."
+      : raw || "Could not start Razorpay checkout.";
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }
