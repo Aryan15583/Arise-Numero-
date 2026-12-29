@@ -185,6 +185,7 @@ const PAYMENT_LABELS: Record<string, string> = {
   bank_transfer: "Bank transfer",
   paypal: "PayPal",
   cashfree: "UPI / card (Cashfree)",
+  razorpay: "UPI / card (Razorpay)",
 };
 
 function itemsTable(itemsJson?: string | null): string {

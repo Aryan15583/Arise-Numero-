@@ -4,8 +4,8 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 
 // Content-Security-Policy — allow-lists exactly the third parties this app
-// actually loads: Google Fonts, the PayPal SDK/checkout, and the Cashfree
-// SDK/checkout. Everything else defaults to 'self'.
+// actually loads: Google Fonts, the PayPal SDK/checkout, the Cashfree
+// SDK/checkout and Razorpay Checkout. Everything else defaults to 'self'.
 //
 // Known tradeoff: script-src includes 'unsafe-inline' because Next.js
 // injects small inline bootstrap scripts (hydration data, etc.) and doing
@@ -21,12 +21,12 @@ const csp = [
   `form-action 'self'`,
   `frame-ancestors 'none'`,
   `object-src 'none'`,
-  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ""} https://www.paypal.com https://www.paypalobjects.com https://sdk.cashfree.com https://www.googletagmanager.com`,
+  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval'" : ""} https://www.paypal.com https://www.paypalobjects.com https://sdk.cashfree.com https://checkout.razorpay.com https://www.googletagmanager.com`,
   `style-src 'self' 'unsafe-inline'`,
   `font-src 'self'`,
   `img-src 'self' data: https:`,
-  `connect-src 'self' https://ipapi.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://api-m.paypal.com https://api-m.sandbox.paypal.com https://www.paypal.com https://sandbox.cashfree.com https://api.cashfree.com https://*.cashfree.com`,
-  `frame-src https://www.paypal.com https://sandbox.cashfree.com https://api.cashfree.com https://*.cashfree.com`,
+  `connect-src 'self' https://ipapi.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://api-m.paypal.com https://api-m.sandbox.paypal.com https://www.paypal.com https://sandbox.cashfree.com https://api.cashfree.com https://*.cashfree.com https://api.razorpay.com https://lumberjack.razorpay.com https://*.razorpay.com`,
+  `frame-src https://www.paypal.com https://sandbox.cashfree.com https://api.cashfree.com https://*.cashfree.com https://api.razorpay.com https://checkout.razorpay.com`,
   `upgrade-insecure-requests`,
 ]
   .filter(Boolean)

@@ -52,6 +52,7 @@ loads the whole catalogue (21 stones, all products, coupons) automatically.
    | `ADMIN_NOTIFY_EMAIL` | where new-order alerts go (can be the same Gmail) |
 
    Optional, add when ready: `CASHFREE_MODE` / `CASHFREE_APP_ID` / `CASHFREE_SECRET_KEY`,
+   `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET`,
    `PAYPAL_MODE` / `PAYPAL_CLIENT_ID` / `PAYPAL_SECRET`, `NEXT_PUBLIC_GA_ID`,
    `NEXT_PUBLIC_INSTAGRAM_URL`, `NEXT_PUBLIC_FACEBOOK_URL`, `NEXT_PUBLIC_PINTEREST_URL`,
    `NEXT_PUBLIC_WHATSAPP_NUMBER`, `GOOGLE_SITE_VERIFICATION`, `BING_SITE_VERIFICATION`
@@ -91,7 +92,12 @@ Your domain currently shows the old static site from GitHub Pages.
 4. Turn off the old site: GitHub repo → **Settings → Pages** → set Source to *None* (or delete
    `.github/workflows/static.yml` and the root `CNAME` file).
 5. If you use Cashfree: Cashfree dashboard → Developers → Webhooks →
-   `https://arisenumero.co.in/api/cashfree/webhook`.
+   `https://www.arisenumero.co.in/api/cashfree/webhook`.
+6. If you use Razorpay: Razorpay Dashboard → Account & Settings → Webhooks → Add →
+   URL `https://www.arisenumero.co.in/api/razorpay/webhook`, a secret of your choosing
+   (the same value as `RAZORPAY_WEBHOOK_SECRET` in Vercel), events `payment.authorized`,
+   `payment.captured` and `order.paid`. Make the same webhook in Test Mode and Live Mode
+   (each mode has its own webhooks).
 
 ## 5. Day-to-day
 

@@ -30,7 +30,7 @@ type OrderConfirmation = {
   bankInstructions?: string | null;
 };
 
-type PaymentMethod = "cod" | "bank_transfer" | "paypal" | "cashfree";
+type PaymentMethod = "cod" | "bank_transfer" | "paypal" | "cashfree" | "razorpay";
 
 export function CheckoutClient() {
   const { items, subtotalUsd, clearCart } = useCart();
@@ -55,6 +55,7 @@ export function CheckoutClient() {
   const [paypalClientId, setPaypalClientId] = useState<string | null>(null);
   const [cashfreeEnabled, setCashfreeEnabled] = useState(false);
   const [cashfreeMode, setCashfreeMode] = useState<"sandbox" | "production">("sandbox");
+  const [razorpayEnabled, setRazorpayEnabled] = useState(false);
   const [couponCode, setCouponCode] = useState<string | null>(null);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [shippingRates, setShippingRates] = useState({ standard: 5.99, express: 14.99, freeThreshold: 50 });
@@ -66,6 +67,7 @@ export function CheckoutClient() {
         setPaypalClientId(d.paypalClientId);
         setCashfreeEnabled(!!d.cashfreeEnabled);
         setCashfreeMode(d.cashfreeMode === "production" ? "production" : "sandbox");
+        setRazorpayEnabled(!!d.razorpayEnabled);
         setShippingRates({
           standard: d.standardShippingUsd ?? 5.99,
           express: d.expressShippingUsd ?? 14.99,
@@ -200,7 +202,7 @@ export function CheckoutClient() {
           {confirmation.paymentMethod === "bank_transfer" &&
             "Bank transfer instructions have been emailed to you. Your order ships once payment is confirmed."}
           {confirmation.paymentMethod === "paypal" && "Your PayPal payment has been captured successfully."}
-          {confirmation.paymentMethod === "cashfree" && "Your payment has been confirmed successfully."}
+          {(confirmation.paymentMethod === "cashfree" || confirmation.paymentMethod === "razorpay") && "Your payment has been confirmed successfully."}
         </p>
         {confirmation.paymentMethod === "bank_transfer" && (
           <div className="confirm-bank" role="note">
@@ -243,11 +245,11 @@ export function CheckoutClient() {
             </div>
             <div className="form-group">
               <label className="form-label" htmlFor="contact-phone">
-                Phone Number {paymentMethod === "cashfree" && <span className="required">*</span>}
+                Phone Number {(paymentMethod === "cashfree" || paymentMethod === "razorpay") && <span className="required">*</span>}
               </label>
               <input type="tel" id="contact-phone" className="form-input" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+91 98765 43210" />
               <p className="form-hint">
-                {paymentMethod === "cashfree" ? "Required by the payment provider for UPI/card payments." : "For shipping notifications only"}
+                {paymentMethod === "cashfree" || paymentMethod === "razorpay" ? "Required by the payment provider for UPI/card payments." : "For shipping notifications only"}
               </p>
             </div>
           </div>
@@ -338,9 +340,14 @@ export function CheckoutClient() {
             <button type="button" className={`payment-tab ${paymentMethod === "bank_transfer" ? "active" : ""}`} onClick={() => setPaymentMethod("bank_transfer")}>
               <Icon name="bank" size={16} /> Bank Transfer
             </button>
+            {razorpayEnabled && (
+              <button type="button" className={`payment-tab ${paymentMethod === "razorpay" ? "active" : ""}`} onClick={() => setPaymentMethod("razorpay")}>
+                <Icon name="phone" size={16} /> UPI / GPay / Card{cashfreeEnabled ? " · Razorpay" : ""}
+              </button>
+            )}
             {cashfreeEnabled && (
               <button type="button" className={`payment-tab ${paymentMethod === "cashfree" ? "active" : ""}`} onClick={() => setPaymentMethod("cashfree")}>
-                <Icon name="phone" size={16} /> UPI / GPay / Card
+                <Icon name="phone" size={16} /> UPI / GPay / Card{razorpayEnabled ? " · Cashfree" : ""}
               </button>
             )}
             {paypalClientId && (
@@ -391,6 +398,34 @@ export function CheckoutClient() {
               />
             </div>
           )}
+          {paymentMethod === "razorpay" && razorpayEnabled && (
+            <div className="payment-panel">
+              <Script src="https://checkout.razorpay.com/v1/checkout.js" strategy="afterInteractive" />
+              <p className="payment-redirect-note">
+                Pay instantly with UPI (Google Pay, PhonePe, Paytm), Visa, Mastercard, RuPay, netbanking or wallets.
+              </p>
+              <RazorpayPanel
+                onValidate={() => {
+                  const errs = validate({ requirePhone: true });
+                  setErrors(errs);
+                  return errs.length === 0;
+                }}
+                buildPayload={() => ({
+                  items: items.map((i) => ({ id: i.id, qty: i.qty })),
+                  couponCode,
+                  shippingMethod,
+                  customer: { name: `${firstName} ${lastName}`.trim(), email, phone },
+                  shipping: { firstName, lastName, address1, address2, city, state, postalCode, country },
+                })}
+                onSuccess={(orderId, totalUsd) => {
+                  sessionStorage.removeItem("ariseNumero_coupon");
+                  clearCart();
+                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "razorpay" });
+                }}
+                onError={(msg) => setErrors([msg])}
+              />
+            </div>
+          )}
           {paymentMethod === "paypal" && paypalClientId && (
             <div className="payment-panel">
               <Script src={`https://www.paypal.com/sdk/js?client-id=${paypalClientId}&currency=USD&intent=capture`} strategy="afterInteractive" />
@@ -426,7 +461,7 @@ export function CheckoutClient() {
           </label>
         </div>
 
-        {paymentMethod !== "paypal" && paymentMethod !== "cashfree" && (
+        {paymentMethod !== "paypal" && paymentMethod !== "cashfree" && paymentMethod !== "razorpay" && (
           <button
             type="button"
             className="btn btn-primary btn-lg btn-full place-order-btn"
@@ -618,6 +653,126 @@ function CashfreePanel({
   return (
     <button type="button" className="btn btn-primary btn-lg btn-full" onClick={pay} disabled={starting}>
       {starting ? "Opening secure payment…" : "Pay with UPI / GPay / Card"}
+    </button>
+  );
+}
+
+// Razorpay Standard Checkout: our server creates the order (and the price),
+// Razorpay's window takes the payment, then our server re-checks with
+// Razorpay before the order counts as paid.
+type RazorpayStart = {
+  orderId: string;
+  keyId: string;
+  razorpayOrderId: string;
+  amount: number;
+  currency: string;
+  storeName: string;
+  prefill: { name: string; email: string; contact: string };
+};
+
+function RazorpayPanel({
+  onValidate,
+  buildPayload,
+  onSuccess,
+  onError,
+}: {
+  onValidate: () => boolean;
+  buildPayload: () => Record<string, unknown>;
+  onSuccess: (orderId: string, totalUsd: number) => void;
+  onError: (message: string) => void;
+}) {
+  const [busy, setBusy] = useState<"" | "starting" | "confirming">("");
+
+  async function confirm(orderId: string, attempts: number): Promise<"paid" | "unpaid" | "error"> {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      try {
+        const res = await fetch(`/api/razorpay/order-status/${orderId}`);
+        const data = await res.json();
+        if (res.ok && data.status === "paid") {
+          onSuccess(data.id, data.totalUsd);
+          return "paid";
+        }
+      } catch {
+        /* retry */
+      }
+      if (attempt < attempts - 1) await new Promise((r) => setTimeout(r, 1500));
+    }
+    return attempts > 1 ? "error" : "unpaid";
+  }
+
+  async function pay() {
+    if (!onValidate()) return;
+    setBusy("starting");
+    let start: RazorpayStart;
+    try {
+      const res = await fetch("/api/razorpay/create-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildPayload()),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        onError(data.error || "Could not start payment.");
+        setBusy("");
+        return;
+      }
+      start = data;
+    } catch {
+      onError("Network error while starting payment. Please try again.");
+      setBusy("");
+      return;
+    }
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const RazorpayCtor = (window as any).Razorpay;
+    if (!RazorpayCtor) {
+      onError("Payment window failed to load. Please refresh and try again.");
+      setBusy("");
+      return;
+    }
+
+    const checkout = new RazorpayCtor({
+      key: start.keyId,
+      order_id: start.razorpayOrderId,
+      amount: start.amount,
+      currency: start.currency,
+      name: start.storeName,
+      description: "Order " + start.orderId.slice(-8).toUpperCase(),
+      prefill: start.prefill,
+      theme: { color: "#b8975a" },
+      // UPI first (Google Pay, PhonePe, Paytm…), then Razorpay's usual options.
+      config: {
+        display: {
+          blocks: { upi: { name: "Pay with UPI / Google Pay", instruments: [{ method: "upi" }] } },
+          sequence: ["block.upi"],
+          preferences: { show_default_blocks: true },
+        },
+      },
+      handler: async () => {
+        setBusy("confirming");
+        const result = await confirm(start.orderId, 6);
+        if (result !== "paid") {
+          onError("We're still confirming your payment. If money left your account, contact us with order reference " + start.orderId.slice(-8).toUpperCase() + ".");
+        }
+        setBusy("");
+      },
+      modal: {
+        // Closed without a success callback: it may still have gone through
+        // (e.g. a UPI app approval landing late), so check once.
+        ondismiss: async () => {
+          setBusy("confirming");
+          const result = await confirm(start.orderId, 1);
+          if (result !== "paid") onError("Payment was not completed. You can try again or choose another payment method.");
+          setBusy("");
+        },
+      },
+    });
+    checkout.open();
+  }
+
+  return (
+    <button type="button" className="btn btn-primary btn-lg btn-full" onClick={pay} disabled={busy !== ""}>
+      {busy === "starting" ? "Opening secure payment…" : busy === "confirming" ? "Confirming payment…" : "Pay with UPI / Google Pay / Card"}
     </button>
   );
 }

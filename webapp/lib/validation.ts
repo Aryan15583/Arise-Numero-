@@ -304,6 +304,9 @@ export const cashfreeCreateOrderSchema = z.object({
   shipping: shippingAddressSchema.partial().optional(),
 });
 
+// Razorpay takes the same checkout details as Cashfree.
+export const razorpayCreateOrderSchema = cashfreeCreateOrderSchema;
+
 // ── Helper ────────────────────────────────────────────────────────────────
 
 export function formatZodError(error: z.ZodError): string {
