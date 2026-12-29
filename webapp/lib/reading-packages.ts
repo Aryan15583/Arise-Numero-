@@ -1,63 +1,68 @@
-// The numerology reading plans. One list, used by the booking page, the
-// booking API (prices are always taken from here, never from the browser)
-// and the guide pages that promote them.
+// The numerology reading plans: types, the starting plans and lookups that
+// are safe to use in the browser. The live list is edited in Admin → Reading
+// Plans and loaded on the server by lib/reading-plans.ts; the booking API
+// always takes the price from there, never from the browser.
 export type ReadingPackage = {
-  key: "core" | "full" | "premium";
+  key: string; // stable id, used in links like /booking?package=<key>
   name: string;
   price: number; // USD
-  /** One line for promo cards on guide pages. */
+  /** One line for the plan card and promo cards on guide pages. */
   pitch: string;
+  /** "What's included", one item per line in the admin text box. */
   features: string[];
   popular: boolean;
+  /** Asks for a preferred session date on the booking form. */
+  liveSession: boolean;
+  active: boolean;
 };
 
-export const READING_PACKAGES: ReadingPackage[] = [
+export const DEFAULT_READING_PACKAGES: ReadingPackage[] = [
   {
-    key: "core",
-    name: "Core Blueprint",
+    key: "name-numerology",
+    name: "Name Numerology",
     price: 49.99,
-    pitch: "Your three core numbers, decoded in a written report.",
+    pitch: "What your name reveals — from your Lo-Shu grid to the sound and vibration of your name.",
     features: [
-      "Life Path Number Analysis",
-      "Expression Number Report",
-      "Soul Urge Number Insight",
-      "Written PDF Report (10–12 pages)",
-      "Delivered in 3–5 business days",
+      "Lo-Shu Grid",
+      "Name Numerology Prediction",
+      "First Name Number",
+      "Name Number",
+      "Sound and Vibrations",
+      "Prediction Based on First Letter",
+      "5 Year Analysis",
+      "Missing Number Remedies",
     ],
     popular: false,
+    liveSession: false,
+    active: true,
   },
   {
-    key: "full",
-    name: "Full Numeroscope",
+    key: "mobile-numerology",
+    name: "Mobile Numerology",
     price: 89.99,
-    pitch: "Your complete chart plus what the year ahead holds for you.",
+    pitch: "Your mobile number and birth chart decoded, with the next five years, remedies and lucky numbers.",
     features: [
-      "Everything in Core Blueprint",
-      "Personal Year & Monthly Forecast",
-      "Birthday & Personality Numbers",
-      "Compatibility Overview",
-      "Comprehensive PDF (20–25 pages)",
-      "Delivered in 5–7 business days",
+      "Mobile Number Prediction",
+      "Recommended Mobile Number",
+      "Birth Chart Predictions",
+      "Next 5 Years Predictions",
+      "Remedies for Missing Numbers",
+      "Lo-Shu Grid and Vedic Grid Analysis",
+      "Marriage and Relationship Analysis",
+      "Health and Wealth Analysis",
+      "Lucky and Unlucky Numbers",
+      "Lucky and Unlucky Colours",
+      "Numerology Dasha Charts",
+      "Bracelet Recommendations",
+      "Yantra Recommendations",
+      "Lucky Mobile Wallpaper",
     ],
     popular: true,
-  },
-  {
-    key: "premium",
-    name: "Premium + Live Session",
-    price: 149.99,
-    pitch: "Everything, plus a live one-to-one session with your numerologist.",
-    features: [
-      "Everything in Full Numeroscope",
-      "45-minute live video session",
-      "Career & Life Purpose Deep Dive",
-      "Q&A with your numerologist",
-      "Session recording provided",
-      "Scheduled at your convenience",
-    ],
-    popular: false,
+    liveSession: false,
+    active: true,
   },
 ];
 
-export function getReadingPackage(key: string | null | undefined): ReadingPackage | null {
-  return READING_PACKAGES.find((p) => p.key === key) ?? null;
+export function findReadingPackage(plans: ReadingPackage[], key: string | null | undefined): ReadingPackage | null {
+  return plans.find((p) => p.key === key) ?? null;
 }

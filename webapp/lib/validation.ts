@@ -207,6 +207,24 @@ export const adminCouponUpdateSchema = z.object({
   ...couponRules,
 });
 
+// ── Admin reading plans ───────────────────────────────────────────────────
+
+export const adminReadingPlansSchema = z
+  .array(
+    z.object({
+      key: z.string().regex(/^[a-z0-9-]{1,60}$/),
+      name: z.string().trim().min(1, "Every plan needs a name.").max(80),
+      price: z.number().min(0.5, "Every plan needs a price.").max(100000),
+      pitch: z.string().trim().max(200),
+      features: z.array(z.string().trim().min(1).max(160)).max(40),
+      popular: z.boolean(),
+      liveSession: z.boolean(),
+      active: z.boolean(),
+    })
+  )
+  .max(12)
+  .refine((plans) => new Set(plans.map((p) => p.key)).size === plans.length, { message: "Two plans share the same id." });
+
 // ── Admin bookings / messages ─────────────────────────────────────────────
 
 export const adminBookingStatusSchema = z.object({

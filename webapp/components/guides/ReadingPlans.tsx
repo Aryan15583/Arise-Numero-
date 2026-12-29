@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useCurrency } from "../CurrencyContext";
 import { Icon } from "../Icon";
-import { READING_PACKAGES } from "@/lib/reading-packages";
+import type { ReadingPackage } from "@/lib/reading-packages";
 
-// The three reading plans as compact cards for guide pages. Each card links
+// The reading plans as compact cards for guide pages. Each card links
 // straight to the booking form with that plan already selected.
-export function ReadingPlans({ heading, intro, eyebrow = "Personal readings" }: { heading: string; intro: string; eyebrow?: string }) {
+export function ReadingPlans({ plans, heading, intro, eyebrow = "Personal readings" }: { plans: ReadingPackage[]; heading: string; intro: string; eyebrow?: string }) {
   const { format } = useCurrency();
+  if (plans.length === 0) return null;
   return (
     <section className="section guide-plans" aria-labelledby="guide-plans-heading">
       <div className="container">
@@ -18,7 +19,7 @@ export function ReadingPlans({ heading, intro, eyebrow = "Personal readings" }: 
           <p className="section-subtitle">{intro}</p>
         </div>
         <div className="guide-plans-grid" role="list">
-          {READING_PACKAGES.map((p) => (
+          {plans.map((p) => (
             <article key={p.key} className={`guide-plan ${p.popular ? "guide-plan--popular" : ""}`} role="listitem">
               {p.popular && <span className="guide-plan-badge">Most popular</span>}
               <h3 className="guide-plan-name">{p.name}</h3>

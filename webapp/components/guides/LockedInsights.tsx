@@ -12,7 +12,7 @@ export function LockedInsights({ heading, intro, items }: { heading: string; int
           <h2 id="guide-locked-heading" className="section-title">{heading}</h2>
           <p className="guide-locked-intro">{intro}</p>
           <div className="guide-locked-actions">
-            <Link href="/booking?package=full#booking-form-section" className="btn btn-primary btn-lg">Get My Full Reading</Link>
+            <Link href="/booking#packages-heading" className="btn btn-primary btn-lg">Get My Full Reading</Link>
             <Link href="/numerology" className="btn btn-outline btn-outline--light btn-lg">Free Calculator</Link>
           </div>
         </div>

@@ -32,6 +32,7 @@ const NAV_SECTIONS = [
     label: "Readings & Inbox",
     items: [
       { href: "/admin/bookings", icon: "📅", label: "Bookings" },
+      { href: "/admin/reading-plans", icon: "🔢", label: "Reading Plans" },
       { href: "/admin/messages", icon: "✉️", label: "Messages" },
       { href: "/admin/subscribers", icon: "📰", label: "Subscribers" },
     ],

@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { Icon } from "@/components/Icon";
 import { ProductCard } from "@/components/ProductCard";
 import { ReadingPlans } from "@/components/guides/ReadingPlans";
+import { getReadingPlans } from "@/lib/reading-plans";
 import { LockedInsights } from "@/components/guides/LockedInsights";
 import { GuideDisclaimer } from "@/components/guides/GuideDisclaimer";
 import { LIFE_PATH_GUIDES, getLifePathGuide, lifePathPath } from "@/lib/guides/life-path";
@@ -37,6 +38,7 @@ export default async function LifePathPage({ params }: { params: Promise<{ numbe
   const n = guide.number;
   const crystals = guide.crystals.map(getCrystalGuide).filter((c) => c !== null);
   const products = await getStoneProducts(guide.crystals, 4);
+  const plans = await getReadingPlans();
   const isMaster = n > 9;
 
   const articleJsonLd = {
@@ -81,7 +83,7 @@ export default async function LifePathPage({ params }: { params: Promise<{ numbe
                 {guide.keywords.map((k) => <li key={k}>{k}</li>)}
               </ul>
               <div className="guide-hero-actions">
-                <Link href="/booking?package=full#booking-form-section" className="btn btn-primary btn-lg">Get My Full Reading</Link>
+                <Link href="/booking#packages-heading" className="btn btn-primary btn-lg">Get My Full Reading</Link>
                 <Link href="/numerology" className="btn btn-outline btn-outline--light btn-lg">Not sure of your number?</Link>
               </div>
             </div>
@@ -116,7 +118,7 @@ export default async function LifePathPage({ params }: { params: Promise<{ numbe
                   Life Path {n} often feels a natural ease with {guide.harmonious.map((h, i) => (
                     <span key={h}>{i > 0 && (i === guide.harmonious.length - 1 ? " and " : ", ")}<Link href={lifePathPath(h)}>{h}</Link></span>
                   ))}, but real compatibility depends on far more than one number.{" "}
-                  <Link href="/booking?package=full#booking-form-section">The Full Numeroscope compares both full charts</Link>.
+                  <Link href="/booking#packages-heading">A personal reading looks at both full charts</Link>.
                 </p>
               </div>
 
@@ -129,7 +131,7 @@ export default async function LifePathPage({ params }: { params: Promise<{ numbe
                 <Icon name="star" size={20} />
                 <p>
                   Your Life Path is only one part of the picture: your Expression number shows the talents you bring to work.{" "}
-                  <Link href="/booking?package=premium#booking-form-section">Premium readings include a career &amp; life purpose deep dive</Link>.
+                  <Link href="/booking#packages-heading">A personal reading includes your next five years predictions</Link>.
                 </p>
               </div>
             </article>
@@ -180,6 +182,7 @@ export default async function LifePathPage({ params }: { params: Promise<{ numbe
         )}
 
         <ReadingPlans
+          plans={plans}
           heading="Choose your reading"
           intro={`Go beyond your Life Path ${n}. Every reading is prepared personally from your full birth name and date of birth.`}
         />

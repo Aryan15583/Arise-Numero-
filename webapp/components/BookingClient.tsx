@@ -4,7 +4,7 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useCurrency } from "./CurrencyContext";
 import { Icon } from "./Icon";
-import { READING_PACKAGES as PACKAGES, getReadingPackage } from "@/lib/reading-packages";
+import { findReadingPackage, type ReadingPackage } from "@/lib/reading-packages";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
 
 const TIMEZONES = [
@@ -38,10 +38,10 @@ function browserTimezone(): string {
 
 const noSubscribe = () => () => {};
 
-export function BookingClient({ initialPackage }: { initialPackage?: string }) {
+export function BookingClient({ plans: PACKAGES, initialPackage }: { plans: ReadingPackage[]; initialPackage?: string }) {
   const { format } = useCurrency();
-  // A guide page can link straight to a plan with /booking?package=full.
-  const [selectedPackage, setSelectedPackage] = useState<string | null>(getReadingPackage(initialPackage)?.key ?? null);
+  // A guide page can link straight to a plan with /booking?package=mobile-numerology.
+  const [selectedPackage, setSelectedPackage] = useState<string | null>(findReadingPackage(PACKAGES, initialPackage)?.key ?? null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -72,7 +72,7 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
   }
 
   const pkg = PACKAGES.find((p) => p.key === selectedPackage);
-  const isPremium = selectedPackage === "premium";
+  const isPremium = !!pkg?.liveSession;
 
   function selectPackage(key: string) {
     setSelectedPackage(key);

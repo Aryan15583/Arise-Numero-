@@ -4,13 +4,9 @@ import { serializeBooking } from "@/lib/serialize";
 import { sendEmail, notifyAdmin, bookingConfirmationEmail, escapeHtml } from "@/lib/email";
 import { bookingCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
-import { READING_PACKAGES } from "@/lib/reading-packages";
+import { getReadingPlans } from "@/lib/reading-plans";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
 import { getSiteConfig } from "@/lib/site-config";
-
-const PACKAGE_PRICES: Record<string, { label: string; price: number }> = Object.fromEntries(
-  READING_PACKAGES.map((p) => [p.key, { label: p.name, price: p.price }])
-);
 
 // PUBLIC: submit a numerology reading booking.
 export async function POST(req: NextRequest) {
@@ -38,7 +34,14 @@ export async function POST(req: NextRequest) {
       { status: 400 }
     );
   }
-  const pkg = PACKAGE_PRICES[b.packageSelected as string];
+  // Name and price always come from the plans in Admin → Reading Plans.
+  const plan = (await getReadingPlans()).find((p) => p.key === b.packageSelected);
+  if (!plan) {
+    return NextResponse.json({ error: "Please choose one of the reading plans on this page." }, { status: 400 });
+  }
+  if (plan.liveSession && !b.sessionDate) {
+    return NextResponse.json({ error: "Please select a preferred session date for your live session." }, { status: 400 });
+  }
 
   const booking = await prisma.booking.create({
     data: {
@@ -48,10 +51,10 @@ export async function POST(req: NextRequest) {
       clientPhone: b.clientPhone,
       birthName: b.birthName,
       dateOfBirth: b.dateOfBirth,
-      packageSelected: pkg?.label || b.packageSelected || null,
-      packagePriceUsd: pkg?.price ?? null,
+      packageSelected: plan.name,
+      packagePriceUsd: plan.price,
       timezone: b.timezone || null,
-      sessionDate: b.sessionDate || null,
+      sessionDate: plan.liveSession ? b.sessionDate || null : null,
       readingFocus: Array.isArray(b.readingFocus) ? b.readingFocus.join(", ") : b.readingFocus || null,
       additionalNotes:
         [minor ? `[Under 18: booked with parent/guardian consent on ${new Date().toISOString().slice(0, 10)}]` : "", b.additionalNotes || ""]
