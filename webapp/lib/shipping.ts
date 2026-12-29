@@ -32,11 +32,3 @@ export function regionForCountry(code: string | null | undefined): ShippingRegio
     : "world";
   return SHIPPING_REGIONS.find((r) => r.id === id) ?? null;
 }
-
-/** Server-side money text for a USD amount: "₹500.17 ($5.99)". */
-export function inrAndUsd(usd: number, inrRate: number): string {
-  const inr = Math.round(usd * inrRate * 100) / 100;
-  const inrText = inr.toLocaleString("en-IN", { minimumFractionDigits: Number.isInteger(inr) ? 0 : 2, maximumFractionDigits: 2 });
-  const usdText = usd.toLocaleString("en-US", { minimumFractionDigits: Number.isInteger(usd) ? 0 : 2, maximumFractionDigits: 2 });
-  return `₹${inrText} ($${usdText})`;
-}

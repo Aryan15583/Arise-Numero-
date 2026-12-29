@@ -1,6 +1,8 @@
 import type { Coupon } from "@prisma/client";
 
-export type CouponCheck = { ok: true } | { ok: false; message: string };
+// minOrderUsd is set when the order is below the coupon's minimum, so the
+// shop can show that amount in the shopper's own currency.
+export type CouponCheck = { ok: true } | { ok: false; message: string; minOrderUsd?: number };
 
 const BARE_DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
 
@@ -24,7 +26,7 @@ export function checkCoupon(coupon: Coupon | null, subtotalUsd?: number, now: Da
     return { ok: false, message: "This coupon has reached its usage limit." };
   }
   if (coupon.minOrderUsd !== null && subtotalUsd !== undefined && subtotalUsd < coupon.minOrderUsd) {
-    return { ok: false, message: `This coupon needs an order of at least $${coupon.minOrderUsd.toFixed(2)} (USD).` };
+    return { ok: false, message: `This coupon needs an order of at least $${coupon.minOrderUsd.toFixed(2)} (USD).`, minOrderUsd: coupon.minOrderUsd };
   }
   return { ok: true };
 }
