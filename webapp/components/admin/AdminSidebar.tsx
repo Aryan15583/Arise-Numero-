@@ -25,6 +25,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/admin/orders", icon: "🛍️", label: "Orders" },
       { href: "/admin/coupons", icon: "🏷️", label: "Coupons" },
+      { href: "/admin/free-gifts", icon: "🎁", label: "Free Gifts" },
     ],
   },
   {

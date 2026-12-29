@@ -254,6 +254,25 @@ export const adminOptionListsSchema = z.object({
   badges: optionList(40),
 });
 
+export const adminFreeGiftsSchema = z
+  .object({
+    enabled: z.boolean(),
+    sliderMaxInr: z.number().int().min(500).max(1_000_000),
+    tiers: z
+      .array(
+        z.object({
+          id: z.string().min(1).max(40),
+          minInr: z.number().min(0).max(1_000_000),
+          gift: z.string().trim().min(1, "Every tier needs a gift name.").max(80),
+          productId: z.string().max(100).nullable(),
+        })
+      )
+      .max(20),
+  })
+  .refine((v) => new Set(v.tiers.map((t) => t.minInr)).size === v.tiers.length, {
+    message: "Two tiers can't start at the same order value.",
+  });
+
 // ── Admin reviews ─────────────────────────────────────────────────────────
 
 export const adminReviewStatusSchema = z.object({

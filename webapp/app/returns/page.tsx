@@ -4,9 +4,9 @@ import { Footer } from "@/components/Footer";
 import { pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
-  title: "Returns & Shipping Policy",
+  title: "Returns Policy",
   description:
-    "Arise Numero Returns and Shipping Policy — 14-day returns, international shipping rates, customs information and delivery times worldwide.",
+    "Arise Numero Returns Policy — 14-day returns on eligible items, how to return, refunds and non-returnable items.",
   path: "/returns",
 });
 
@@ -16,7 +16,7 @@ export default function ReturnsPage() {
       <Header />
       <main id="main-content">
         <nav className="breadcrumb container" aria-label="Breadcrumb">
-          <ol role="list"><li><Link href="/">Home</Link></li><li aria-current="page">Returns &amp; Shipping</li></ol>
+          <ol role="list"><li><Link href="/">Home</Link></li><li aria-current="page">Returns</li></ol>
         </nav>
 
         <div className="container legal-page">
@@ -28,18 +28,16 @@ export default function ReturnsPage() {
                 <li><a href="#how-to-return">2. How to Return</a></li>
                 <li><a href="#refunds">3. Refunds</a></li>
                 <li><a href="#non-returnable">4. Non-Returnable Items</a></li>
-                <li><a href="#shipping">5. Shipping Information</a></li>
-                <li><a href="#shipping-rates">6. Shipping Rates &amp; Times</a></li>
-                <li><a href="#customs">7. Customs &amp; Import Duties</a></li>
-                <li><a href="#lost-damaged">8. Lost or Damaged Orders</a></li>
-                <li><a href="#contact-returns">9. Contact</a></li>
+                <li><a href="#shipping">5. Shipping &amp; Delivery</a></li>
+                <li><a href="#lost-damaged">6. Lost or Damaged Orders</a></li>
+                <li><a href="#contact-returns">7. Contact</a></li>
               </ol>
             </nav>
           </aside>
 
           <article className="legal-content" aria-labelledby="returns-heading">
             <header className="legal-header">
-              <h1 id="returns-heading" className="legal-title">Returns &amp; Shipping Policy</h1>
+              <h1 id="returns-heading" className="legal-title">Returns Policy</h1>
               <p className="legal-meta">Last updated: <time dateTime="2025-01-01">1 January 2025</time></p>
             </header>
 
@@ -79,39 +77,17 @@ export default function ReturnsPage() {
               </ul>
             </section>
 
-            <section id="shipping"><h2>5. Shipping Information</h2>
-              <p>We ship worldwide from Mumbai, India. Orders are processed and dispatched within 1–3 business days of confirmed payment.</p>
+            <section id="shipping"><h2>5. Shipping &amp; Delivery</h2>
+              <p>Dispatch times, shipping charges, delivery times by country, tracking and customs duties are set out in our <Link href="/shipping">Shipping &amp; Delivery Policy</Link>.</p>
             </section>
 
-            <section id="shipping-rates"><h2>6. Shipping Rates &amp; Estimated Delivery Times</h2>
-              <table className="legal-table" aria-label="Shipping rates and delivery times by region">
-                <thead><tr><th>Region</th><th>Estimated Delivery</th><th>Standard Shipping</th><th>Free Shipping Threshold</th></tr></thead>
-                <tbody>
-                  <tr><td>India</td><td>5–10 business days</td><td>₹150</td><td>Free on orders over ₹2,000</td></tr>
-                  <tr><td>USA &amp; Canada</td><td>7–14 business days</td><td>$5.99</td><td>Free on orders over $50</td></tr>
-                  <tr><td>United Kingdom</td><td>10–16 business days</td><td>£5.99</td><td>Free on orders over £40</td></tr>
-                  <tr><td>European Union</td><td>10–18 business days</td><td>€6.99</td><td>Free on orders over €45</td></tr>
-                  <tr><td>Australia &amp; New Zealand</td><td>12–20 business days</td><td>A$9.99</td><td>Free on orders over A$60</td></tr>
-                  <tr><td>Rest of World</td><td>14–25 business days</td><td>$9.99</td><td>Free on orders over $70</td></tr>
-                </tbody>
-              </table>
-              <p className="info-note">Express shipping is available at checkout for an additional cost.</p>
-            </section>
-
-            <section id="customs"><h2>7. Customs &amp; Import Duties</h2>
-              <div className="policy-highlight" role="note">
-                <p><strong>International buyers please note:</strong> Your order may be subject to import duties, customs taxes, or processing fees levied by your country&apos;s customs authority. These charges are <strong>the buyer&apos;s sole responsibility</strong>.</p>
-              </div>
-              <p>We mark all parcels with accurate customs values as required by law.</p>
-            </section>
-
-            <section id="lost-damaged"><h2>8. Lost or Damaged Orders</h2>
+            <section id="lost-damaged"><h2>6. Lost or Damaged Orders</h2>
               <p>If your order arrives damaged, please photograph the damage immediately and contact us at <a href="mailto:arisenumero@gmail.com">arisenumero@gmail.com</a> within 48 hours of delivery. We will arrange a replacement or full refund.</p>
             </section>
 
-            <section id="contact-returns"><h2>9. Contact</h2>
+            <section id="contact-returns"><h2>7. Contact</h2>
               <address>
-                <strong>Arise Numero — Returns &amp; Shipping</strong><br />
+                <strong>Arise Numero — Returns</strong><br />
                 Email: <a href="mailto:arisenumero@gmail.com">arisenumero@gmail.com</a><br />
                 General enquiries: <a href="mailto:arisenumero@gmail.com">arisenumero@gmail.com</a>
               </address>

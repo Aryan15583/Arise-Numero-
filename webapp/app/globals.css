@@ -4410,3 +4410,11 @@ html { scroll-padding-top: 90px; }
 /* Stone link in the product specifications. */
 .spec-row dd a { color: var(--brand-gold); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .spec-row dd a:hover { text-decoration-thickness: 2px; }
+
+/* Free gift with the order (cart / checkout) */
+.free-gift-notice { display: flex; gap: var(--space-3); align-items: center; margin-block: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px dashed var(--brand-gold); border-radius: var(--radius-md, 10px); background: color-mix(in srgb, var(--brand-gold) 8%, transparent); font-size: 0.88rem; }
+.free-gift-notice p { margin: 0; }
+.free-gift-notice p + p { margin-top: 2px; }
+.free-gift-next { color: var(--text-muted); }
+.free-gift-img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }
+.free-gift-confirmed { margin-inline: auto; max-width: 560px; }

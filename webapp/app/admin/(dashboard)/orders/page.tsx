@@ -222,6 +222,7 @@ export default function AdminOrdersPage() {
                 {viewing.trackingNumber && <div><strong>Tracking:</strong> {viewing.carrier ? `${viewing.carrier} · ` : ""}{viewing.trackingNumber}</div>}
                 <div><strong>Payment Method:</strong> {viewing.paymentMethod || "—"}</div>
                 <div><strong>Subtotal:</strong> {money(viewing.subtotalUsd)}</div>
+                {viewing.freeGift && <div><strong>🎁 Free gift to pack:</strong> {viewing.freeGift}</div>}
                 {viewing.discountUsd > 0 && <div><strong>Discount:</strong> −{money(viewing.discountUsd)} {viewing.couponCode && `(${viewing.couponCode})`}</div>}
                 <div><strong>Shipping:</strong> {money(viewing.shippingUsd)}</div>
                 <div><strong>Total:</strong> {money(viewing.totalUsd)}</div>

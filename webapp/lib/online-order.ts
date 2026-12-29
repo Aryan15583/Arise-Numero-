@@ -3,6 +3,7 @@ import { getSiteConfig } from "./site-config";
 import { checkCoupon } from "./coupons";
 import { recordOrderEvent } from "./order-events";
 import type { ResolvedCartLine } from "./types";
+import { freeGiftForOrder } from "./free-gifts";
 import type { Order } from "@prisma/client";
 
 // Shared by the card/UPI gateways (Cashfree, Razorpay): checks the cart
@@ -77,6 +78,7 @@ export async function createPendingOnlineOrder(input: OnlineOrderInput, paymentM
       totalUsd: total,
       status: "pending",
       paymentMethod,
+      freeGift: await freeGiftForOrder(subtotal, discount, config.exchangeRates.INR),
     },
   });
   await recordOrderEvent(order.id, "pending", "Awaiting payment");

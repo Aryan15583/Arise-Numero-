@@ -175,6 +175,7 @@ model Order {
   paymentReference String?  @map("payment_reference")
   trackingNumber   String?  @map("tracking_number")
   carrier          String?
+  freeGift         String?  @map("free_gift") // the free gift this order earned (Admin → Free Gifts)
   date             DateTime @default(now())
 
   events OrderEvent[]

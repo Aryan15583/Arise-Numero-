@@ -222,6 +222,7 @@ export function MobileMenu({ open, onClose, links, isActive }: { open: boolean; 
           <ul className="mnav-help" role="list">
             <li><Link href="/track-order" onClick={onClose}><Icon name="truck" size={16} />Track order</Link></li>
             <li><Link href="/faq" onClick={onClose}>FAQ</Link></li>
+            <li><Link href="/shipping" onClick={onClose}>Shipping</Link></li>
             <li><Link href="/returns" onClick={onClose}>Returns</Link></li>
             <li><Link href="/contact" onClick={onClose}>Contact</Link></li>
           </ul>

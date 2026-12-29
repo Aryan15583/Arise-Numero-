@@ -6,6 +6,7 @@ import { lineLimit, useCart } from "./CartContext";
 import { useCurrency } from "./CurrencyContext";
 import { getPublicConfig } from "@/lib/public-config";
 import { Icon } from "./Icon";
+import { FreeGiftNotice } from "./FreeGiftNotice";
 
 export function CartPageClient() {
   const { items, removeFromCart, updateQty, subtotalUsd } = useCart();
@@ -213,6 +214,8 @@ export function CartPageClient() {
           </div>
         )}
 
+        <FreeGiftNotice amountUsd={afterDiscount} />
+
         <dl className="summary-breakdown" aria-label="Cost breakdown">
           <div className="summary-row">
             <dt>Subtotal</dt>
@@ -243,7 +246,7 @@ export function CartPageClient() {
         <p className="security-note"><Icon name="lock" size={16} /> Pay by {[onlinePay.cashfree && "UPI, Google Pay or card", onlinePay.paypal && "PayPal", "Cash on Delivery", "bank transfer"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " or $1")} at checkout.</p>
 
         <p className="cart-policy-note">
-          <Link href="/returns">14-day returns</Link> · <Link href="/returns#shipping">Shipping info</Link>
+          <Link href="/returns">14-day returns</Link> · <Link href="/shipping">Shipping info</Link>
         </p>
       </aside>
     </div>

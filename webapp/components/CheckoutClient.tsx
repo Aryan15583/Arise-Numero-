@@ -7,6 +7,9 @@ import { useCart } from "./CartContext";
 import { useCurrency } from "./CurrencyContext";
 import { LAST_ORDER_KEY } from "./TrackOrderClient";
 import { Icon } from "./Icon";
+import { FreeGiftNotice } from "./FreeGiftNotice";
+import { EXPRESS_TIME, regionForCountry } from "@/lib/shipping";
+
 
 const COUNTRIES = [
   { value: "", label: "Select country…" },
@@ -28,6 +31,7 @@ type OrderConfirmation = {
   totalUsd: number;
   paymentMethod: string;
   bankInstructions?: string | null;
+  freeGift?: string | null;
 };
 
 type PaymentMethod = "cod" | "bank_transfer" | "paypal" | "cashfree" | "razorpay";
@@ -106,7 +110,7 @@ export function CheckoutClient() {
         .then((d) => {
           if (d.status === "paid") {
             clearCart();
-            setConfirmation({ id: d.id, totalUsd: d.totalUsd, paymentMethod: "cashfree" });
+            setConfirmation({ id: d.id, totalUsd: d.totalUsd, paymentMethod: "cashfree", freeGift: d.freeGift });
           }
         })
         .catch(() => {});
@@ -180,7 +184,7 @@ export function CheckoutClient() {
 
       sessionStorage.removeItem("ariseNumero_coupon");
       clearCart();
-      setConfirmation({ id: data.id, totalUsd: data.totalUsd, paymentMethod: data.paymentMethod, bankInstructions: data.bankInstructions });
+      setConfirmation({ id: data.id, totalUsd: data.totalUsd, paymentMethod: data.paymentMethod, bankInstructions: data.bankInstructions, freeGift: data.freeGift });
     } catch {
       setErrors(["Network error. Please check your connection and try again."]);
     } finally {
@@ -197,6 +201,9 @@ export function CheckoutClient() {
           Thank you! Your order <code>{confirmation.id}</code> for {format(confirmation.totalUsd)} has been
           placed and a confirmation has been sent to your email.
         </p>
+        {confirmation.freeGift && (
+          <p className="free-gift-confirmed"><span aria-hidden="true">🎁 </span>Your free gift, <strong>{confirmation.freeGift}</strong>, will be packed with your order.</p>
+        )}
         <p className="text-muted">
           {confirmation.paymentMethod === "cod" && "Please have the exact amount ready for Cash on Delivery."}
           {confirmation.paymentMethod === "bank_transfer" &&
@@ -312,7 +319,7 @@ export function CheckoutClient() {
               <input type="radio" name="shipping_method" checked={shippingMethod === "standard"} onChange={() => setShippingMethod("standard")} />
               <div className="shipping-option-info">
                 <span className="shipping-name">Standard Shipping</span>
-                <span className="shipping-time">7–14 business days · free over {format(shippingRates.freeThreshold)}</span>
+                <span className="shipping-time">{(regionForCountry(country)?.time ?? "5–25 business days")} · free over {format(shippingRates.freeThreshold)}</span>
               </div>
               <span className="shipping-cost">{afterDiscount >= shippingRates.freeThreshold ? "Free" : format(shippingRates.standard)}</span>
             </label>
@@ -320,7 +327,7 @@ export function CheckoutClient() {
               <input type="radio" name="shipping_method" checked={shippingMethod === "express"} onChange={() => setShippingMethod("express")} />
               <div className="shipping-option-info">
                 <span className="shipping-name">Express Shipping</span>
-                <span className="shipping-time">3–5 business days</span>
+                <span className="shipping-time">{EXPRESS_TIME}</span>
               </div>
               <span className="shipping-cost">{format(shippingRates.express)}</span>
             </label>
@@ -389,10 +396,10 @@ export function CheckoutClient() {
                   customer: { name: `${firstName} ${lastName}`.trim(), email, phone },
                   shipping: { firstName, lastName, address1, address2, city, state, postalCode, country },
                 })}
-                onSuccess={(orderId, totalUsd) => {
+                onSuccess={(orderId, totalUsd, freeGift) => {
                   sessionStorage.removeItem("ariseNumero_coupon");
                   clearCart();
-                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "cashfree" });
+                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "cashfree", freeGift });
                 }}
                 onError={(msg) => setErrors([msg])}
               />
@@ -417,10 +424,10 @@ export function CheckoutClient() {
                   customer: { name: `${firstName} ${lastName}`.trim(), email, phone },
                   shipping: { firstName, lastName, address1, address2, city, state, postalCode, country },
                 })}
-                onSuccess={(orderId, totalUsd) => {
+                onSuccess={(orderId, totalUsd, freeGift) => {
                   sessionStorage.removeItem("ariseNumero_coupon");
                   clearCart();
-                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "razorpay" });
+                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "razorpay", freeGift });
                 }}
                 onError={(msg) => setErrors([msg])}
               />
@@ -442,10 +449,10 @@ export function CheckoutClient() {
                   customer: { name: `${firstName} ${lastName}`.trim(), email, phone },
                   shipping: { firstName, lastName, address1, address2, city, state, postalCode, country },
                 })}
-                onSuccess={(orderId, totalUsd) => {
+                onSuccess={(orderId, totalUsd, freeGift) => {
                   sessionStorage.removeItem("ariseNumero_coupon");
                   clearCart();
-                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "paypal" });
+                  setConfirmation({ id: orderId, totalUsd, paymentMethod: "paypal", freeGift });
                 }}
                 onError={(msg) => setErrors([msg])}
               />
@@ -505,6 +512,7 @@ export function CheckoutClient() {
           <div className="summary-row"><dt>Shipping</dt><dd>{shippingCost === 0 ? "Free" : format(shippingCost)}</dd></div>
           <div className="summary-row summary-total"><dt>Total</dt><dd><strong>{format(total)}</strong></dd></div>
         </dl>
+        <FreeGiftNotice amountUsd={afterDiscount} />
         <p className="security-note"><Icon name="lock" size={16} /> No card numbers are ever collected on this site.</p>
       </aside>
     </div>
@@ -521,7 +529,7 @@ function PayPalPanel({
   disabled: boolean;
   onValidate: () => boolean;
   buildPayload: () => Record<string, unknown>;
-  onSuccess: (orderId: string, totalUsd: number) => void;
+  onSuccess: (orderId: string, totalUsd: number, freeGift?: string | null) => void;
   onError: (message: string) => void;
 }) {
   useEffect(() => {
@@ -558,7 +566,7 @@ function PayPalPanel({
               onError(result.error || "Payment could not be completed.");
               return;
             }
-            onSuccess(result.order.id, result.order.totalUsd);
+            onSuccess(result.order.id, result.order.totalUsd, result.order.freeGift);
           },
           onError: () => onError("PayPal payment error. Please try again or choose another payment method."),
         })
@@ -588,7 +596,7 @@ function CashfreePanel({
   mode: "sandbox" | "production";
   onValidate: () => boolean;
   buildPayload: () => Record<string, unknown>;
-  onSuccess: (orderId: string, totalUsd: number) => void;
+  onSuccess: (orderId: string, totalUsd: number, freeGift?: string | null) => void;
   onError: (message: string) => void;
 }) {
   const [starting, setStarting] = useState(false);
@@ -633,7 +641,7 @@ function CashfreePanel({
         const statusRes = await fetch(`/api/cashfree/order-status/${data.orderId}`);
         const statusData = await statusRes.json();
         if (statusData.status === "paid") {
-          onSuccess(statusData.id, statusData.totalUsd);
+          onSuccess(statusData.id, statusData.totalUsd, statusData.freeGift);
           return;
         }
         if (statusData.status === "failed") {
@@ -678,7 +686,7 @@ function RazorpayPanel({
 }: {
   onValidate: () => boolean;
   buildPayload: () => Record<string, unknown>;
-  onSuccess: (orderId: string, totalUsd: number) => void;
+  onSuccess: (orderId: string, totalUsd: number, freeGift?: string | null) => void;
   onError: (message: string) => void;
 }) {
   const [busy, setBusy] = useState<"" | "starting" | "confirming">("");
@@ -689,7 +697,7 @@ function RazorpayPanel({
         const res = await fetch(`/api/razorpay/order-status/${orderId}`);
         const data = await res.json();
         if (res.ok && data.status === "paid") {
-          onSuccess(data.id, data.totalUsd);
+          onSuccess(data.id, data.totalUsd, data.freeGift);
           return "paid";
         }
       } catch {

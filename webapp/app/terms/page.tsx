@@ -71,7 +71,7 @@ export default function TermsPage() {
             </section>
 
             <section id="shipping-terms"><h2>6. Shipping &amp; Delivery</h2>
-              <p>Estimated delivery times are provided in good faith but are not guaranteed. International orders may be subject to import duties or taxes levied by the destination country, which are the buyer&apos;s sole responsibility. See our full <Link href="/returns#shipping">Shipping Policy</Link>.</p>
+              <p>Estimated delivery times are provided in good faith but are not guaranteed. International orders may be subject to import duties or taxes levied by the destination country, which are the buyer&apos;s sole responsibility. See our full <Link href="/shipping">Shipping &amp; Delivery Policy</Link>.</p>
             </section>
 
             <section id="returns-terms"><h2>7. Returns &amp; Refunds</h2>

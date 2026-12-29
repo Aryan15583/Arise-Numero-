@@ -74,7 +74,8 @@ export function Footer({ minimal = false }: { minimal?: boolean }) {
             <li><Link href="/faq">FAQ</Link></li>
             <li><Link href="/about">About Us</Link></li>
             <li><Link href="/contact">Contact</Link></li>
-            <li><Link href="/returns">Returns &amp; Shipping</Link></li>
+            <li><Link href="/shipping">Shipping &amp; Delivery</Link></li>
+            <li><Link href="/returns">Returns Policy</Link></li>
             <li><Link href="/privacy">Privacy Policy</Link></li>
             <li><Link href="/terms">Terms of Service</Link></li>
             <li><CookieSettingsLink /></li>

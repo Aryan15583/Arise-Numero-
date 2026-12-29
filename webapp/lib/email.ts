@@ -178,6 +178,7 @@ export type EmailOrder = {
   items?: string | null; // the order's JSON items string
   trackingNumber?: string | null;
   carrier?: string | null;
+  freeGift?: string | null;
 };
 
 const PAYMENT_LABELS: Record<string, string> = {
@@ -233,6 +234,7 @@ export function orderConfirmationEmail(
       <p><strong>Total: $${order.totalUsd.toFixed(2)}</strong> · Payment: ${escapeHtml(
         PAYMENT_LABELS[order.paymentMethod || ""] || order.paymentMethod || "—"
       )}</p>
+      ${order.freeGift ? `<p>🎁 <strong>Free gift:</strong> ${escapeHtml(order.freeGift)} will be packed with your order.</p>` : ""}
       ${bank}${cod}
       ${trackButton(order.id)}
       <p>We'll email you again as soon as your order ships.</p>
