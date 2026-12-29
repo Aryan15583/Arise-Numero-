@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { serializeOrder } from "./serialize";
-import { sendEmail, notifyAdmin, orderConfirmationEmail, escapeHtml } from "./email";
+import { notifyAdmin, orderConfirmationEmail, escapeHtml } from "./email";
+import { sendCustomerEmail } from "./customer-email";
 import { logAudit } from "./audit";
 import { notifyLowStock, takeStock } from "./inventory";
 import { recordOrderEvent } from "./order-events";
@@ -57,7 +58,7 @@ export async function finalizeOrderAsPaid(orderId: string): Promise<OrderDTO | n
 
   if (fresh.customerEmail) {
     const { subject, html } = orderConfirmationEmail(fresh);
-    await sendEmail({ to: fresh.customerEmail, subject, html });
+    await sendCustomerEmail({ to: fresh.customerEmail, subject, html });
   }
   await notifyAdmin(
     `New paid order — ${fresh.id}${outcome.oversold.length > 0 ? " ⚠️ OVERSOLD" : ""}`,
