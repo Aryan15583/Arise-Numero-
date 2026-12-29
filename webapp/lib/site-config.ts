@@ -26,6 +26,9 @@ export type SiteConfig = {
   // WhatsApp copy of the booking alert (needs WHATSAPP_* keys in Vercel).
   whatsappAlertsEnabled: boolean;
   whatsappAlertNumber: string; // with country code, e.g. "+91 98765 43210"
+  // Hidden copy (BCC) of customer order/booking emails. Empty = Support Email.
+  bccCustomerEmails: boolean;
+  bccEmail: string;
 };
 
 export const PAYMENT_METHOD_IDS = ["cod", "razorpay", "cashfree", "paypal", "bank_transfer"] as const;
@@ -47,6 +50,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   bookingAlertEmail: "",
   whatsappAlertsEnabled: false,
   whatsappAlertNumber: "",
+  bccCustomerEmails: true,
+  bccEmail: "",
 };
 
 const SITE_CONFIG_KEY = "site_config";

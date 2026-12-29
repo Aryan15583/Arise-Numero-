@@ -88,10 +88,10 @@ function getSmtpTransport(cfg: NonNullable<ReturnType<typeof smtpConfig>>): Tran
 
 // replyTo: where the customer's reply should go (e.g. the support address),
 // since the sending address may not be a monitored mailbox.
-export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string }): Promise<SendEmailResult> {
+export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string; bcc?: string }): Promise<SendEmailResult> {
   const provider = emailProvider();
   if (!provider) {
-    console.log(`[email:not-configured] would send to ${opts.to}: ${opts.subject}`);
+    console.log(`[email:not-configured] would send to ${opts.to}${opts.bcc ? ` (bcc ${opts.bcc})` : ""}: ${opts.subject}`);
     return "not_configured";
   }
 
@@ -104,6 +104,7 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
         subject: opts.subject,
         html: opts.html,
         ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+        ...(opts.bcc ? { bcc: opts.bcc } : {}),
       });
       return "sent";
     }
@@ -116,6 +117,7 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
       subject: opts.subject,
       html: opts.html,
       ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+      ...(opts.bcc ? { bcc: opts.bcc } : {}),
     });
     if (error) {
       console.error("Failed to send email:", error);

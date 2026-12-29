@@ -3,7 +3,8 @@ import type { Order } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { serializeOrder } from "@/lib/serialize";
 import { getSiteConfig, isPaymentMethodOn } from "@/lib/site-config";
-import { sendEmail, notifyAdmin, orderConfirmationEmail, escapeHtml } from "@/lib/email";
+import { notifyAdmin, orderConfirmationEmail, escapeHtml } from "@/lib/email";
+import { sendCustomerEmail } from "@/lib/customer-email";
 import { orderCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { CouponError, OutOfStockError } from "@/lib/errors";
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
   const { order, lowStock } = result;
 
   const { subject, html } = orderConfirmationEmail(order, { bankInstructions: config.bankTransferInstructions });
-  await sendEmail({ to: order.customerEmail!, subject, html });
+  await sendCustomerEmail({ to: order.customerEmail!, subject, html });
   await notifyAdmin(
     `New order — ${order.id}`,
     `<p>${escapeHtml(order.customerName)} placed an order for $${order.totalUsd.toFixed(2)} (${escapeHtml(order.paymentMethod)}).</p>`

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { serializeBooking } from "@/lib/serialize";
 import { sendEmail, bookingConfirmationEmail, bookingAlertEmail } from "@/lib/email";
+import { sendCustomerEmail } from "@/lib/customer-email";
 import { getSiteUrl } from "@/lib/seo";
 import { sendWhatsAppBookingAlert } from "@/lib/whatsapp";
 import { bookingCreateSchema, formatZodError } from "@/lib/validation";
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
   const { subject, html } = bookingConfirmationEmail(booking);
   // Replies ("my number is wrong") go to the support address in Admin → Settings.
   const config = await getSiteConfig();
-  await sendEmail({ to: booking.clientEmail, subject, html, replyTo: config.supportEmail || undefined });
+  await sendCustomerEmail({ to: booking.clientEmail, subject, html });
 
   // Alert the owner (Admin → Settings → Booking alerts; empty address = the
   // Support Email), plus ADMIN_NOTIFY_EMAIL if that is set in Vercel.

@@ -12,6 +12,8 @@ type SiteConfig = {
   bookingAlertEmail: string;
   whatsappAlertsEnabled: boolean;
   whatsappAlertNumber: string;
+  bccCustomerEmails: boolean;
+  bccEmail: string;
   standardShippingUsd: number;
   expressShippingUsd: number;
   freeShippingThresholdUsd: number;
@@ -126,6 +128,35 @@ export default function AdminSettingsPage() {
                     </p>
                   </>
                 )}
+                <div style={{ marginTop: 18 }}>
+                  <label className="form-label" htmlFor="bcc-email">Copies of customer emails</label>
+                  <div className="toggle-wrap" style={{ marginTop: 0, marginBottom: 8 }}>
+                    <button
+                      type="button"
+                      className={`toggle ${config.bccCustomerEmails !== false ? "on" : ""}`}
+                      aria-pressed={config.bccCustomerEmails !== false}
+                      aria-label="Send me a hidden copy (BCC) of customer emails"
+                      onClick={() => setConfig({ ...config, bccCustomerEmails: config.bccCustomerEmails === false })}
+                    />
+                    <span className="toggle-label">Send me a hidden copy (BCC) of customer emails</span>
+                  </div>
+                  {config.bccCustomerEmails !== false && (
+                    <>
+                      <input
+                        id="bcc-email"
+                        className="form-input"
+                        type="email"
+                        value={config.bccEmail || ""}
+                        placeholder={config.supportEmail || "you@example.com"}
+                        onChange={(e) => setConfig({ ...config, bccEmail: e.target.value })}
+                      />
+                      <p className="form-hint">
+                        Order confirmations, order status updates and booking confirmations are copied here; customers don&apos;t see this
+                        address. Leave empty to use the Support Email ({config.supportEmail || "not set"}).
+                      </p>
+                    </>
+                  )}
+                </div>
                 <WhatsAppAlertField
                   enabled={!!config.whatsappAlertsEnabled}
                   number={config.whatsappAlertNumber || ""}

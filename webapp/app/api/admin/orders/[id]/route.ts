@@ -8,7 +8,8 @@ import { logAudit } from "@/lib/audit";
 import { notifyLowStock, orderHoldsStock, returnStock, takeStock } from "@/lib/inventory";
 import { notifyBackInStock } from "@/lib/stock-alerts";
 import { recordOrderEvent } from "@/lib/order-events";
-import { orderStatusEmail, sendEmail } from "@/lib/email";
+import { orderStatusEmail } from "@/lib/email";
+import { sendCustomerEmail } from "@/lib/customer-email";
 import type { ResolvedCartLine } from "@/lib/types";
 
 // ADMIN: single order detail.
@@ -81,7 +82,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if ((statusChanged || trackingChanged) && notifyCustomer !== false && order.customerEmail) {
     const template = orderStatusEmail(order, status, message);
     if (template) {
-      emailSent = (await sendEmail({ to: order.customerEmail, ...template })) === "sent";
+      emailSent = (await sendCustomerEmail({ to: order.customerEmail, ...template })) === "sent";
     }
   }
   if (stock) await notifyLowStock(stock.lowStock);

@@ -311,6 +311,8 @@ export const adminSiteConfigSchema = z.object({
   supportEmail: z.string().email().optional(),
   bookingAlertsEnabled: z.boolean().optional(),
   whatsappAlertsEnabled: z.boolean().optional(),
+  bccCustomerEmails: z.boolean().optional(),
+  bccEmail: z.union([z.literal(""), z.string().trim().email("Copy (BCC) email must be a valid email address.")]).optional(),
   whatsappAlertNumber: z
     .string()
     .trim()
