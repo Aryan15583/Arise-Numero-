@@ -349,6 +349,64 @@ export function bookingConfirmationEmail(booking: {
   };
 }
 
+// The owner's alert for a new reading booking: everything needed to prepare
+// the reading or call the customer back, without opening the admin panel.
+export function bookingAlertEmail(
+  b: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    clientEmail: string;
+    clientPhone: string | null;
+    birthName: string;
+    dateOfBirth: string;
+    packageSelected: string | null;
+    packagePriceUsd: number | null;
+    timezone: string | null;
+    sessionDate: string | null;
+    readingFocus: string | null;
+    additionalNotes: string | null;
+  },
+  opts: { inrRate: number; adminUrl: string }
+): { subject: string; html: string } {
+  const fullName = [b.firstName, b.lastName].filter(Boolean).join(" ");
+  const name = fullName || b.birthName;
+  const price =
+    b.packagePriceUsd != null
+      ? `₹${Math.round(b.packagePriceUsd * opts.inrRate).toLocaleString("en-IN")} ($${b.packagePriceUsd.toFixed(2)})`
+      : null;
+  const digits = (b.clientPhone || "").replace(/\D/g, "");
+  const phone = b.clientPhone
+    ? `<a href="tel:${escapeHtml(b.clientPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(b.clientPhone)}</a>` +
+      (digits.length >= 10 ? ` · <a href="https://wa.me/${digits}">WhatsApp</a>` : "")
+    : null;
+  const row = (k: string, v: string | null | undefined, html = false) =>
+    v
+      ? `<tr><td style="padding:5px 14px 5px 0;color:#7a6e8a;white-space:nowrap;vertical-align:top;">${k}</td><td style="padding:5px 0;">${html ? v : escapeHtml(v).replace(/\n/g, "<br>")}</td></tr>`
+      : "";
+  return {
+    subject: `New booking: ${b.packageSelected || "Reading"} — ${name}`,
+    html: emailShell(`
+      <p style="font-size:16px;"><strong>${escapeHtml(name)}</strong> booked a <strong>${escapeHtml(b.packageSelected || "reading")}</strong>${price ? ` (${price})` : ""}.</p>
+      <table style="border-collapse:collapse;font-size:14px;">
+        ${row("Reading", b.packageSelected)}
+        ${row("Price", price)}
+        ${row("Name", fullName)}
+        ${row("Contact number", phone, true)}
+        ${row("Email", `<a href="mailto:${escapeHtml(b.clientEmail)}">${escapeHtml(b.clientEmail)}</a>`, true)}
+        ${row("Full birth name", b.birthName)}
+        ${row("Date of birth", b.dateOfBirth)}
+        ${row("Session date", b.sessionDate)}
+        ${row("Time zone", b.timezone)}
+        ${row("Focus", b.readingFocus)}
+        ${row("Notes", b.additionalNotes)}
+      </table>
+      <p><a href="${escapeHtml(opts.adminUrl)}" style="display:inline-block;background:#b8975a;color:#1a1228;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600;">Open in Admin → Bookings</a></p>
+      <p style="font-size:12px;color:#7a6e8a;">Reply to this email to write to the customer. Booking ref: ${escapeHtml(b.id)}</p>
+    `),
+  };
+}
+
 export function backInStockEmail(opts: { productName: string; productUrl: string }): { subject: string; html: string } {
   return {
     subject: `Back in stock: ${opts.productName}`,

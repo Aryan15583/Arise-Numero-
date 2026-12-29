@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { serializeBooking } from "@/lib/serialize";
-import { sendEmail, notifyAdmin, bookingConfirmationEmail, escapeHtml } from "@/lib/email";
+import { sendEmail, bookingConfirmationEmail, bookingAlertEmail } from "@/lib/email";
+import { getSiteUrl } from "@/lib/seo";
 import { bookingCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { getReadingPlans } from "@/lib/reading-plans";
@@ -66,12 +67,23 @@ export async function POST(req: NextRequest) {
 
   const { subject, html } = bookingConfirmationEmail(booking);
   // Replies ("my number is wrong") go to the support address in Admin → Settings.
-  const { supportEmail } = await getSiteConfig();
-  await sendEmail({ to: booking.clientEmail, subject, html, replyTo: supportEmail || undefined });
-  await notifyAdmin(
-    `New booking — ${booking.packageSelected || "reading"}`,
-    `<p>${escapeHtml(booking.clientEmail)} (${escapeHtml(booking.clientPhone || "no phone")}) booked a ${escapeHtml(booking.packageSelected || "reading")}.</p>`
-  );
+  const config = await getSiteConfig();
+  await sendEmail({ to: booking.clientEmail, subject, html, replyTo: config.supportEmail || undefined });
+
+  // Alert the owner (Admin → Settings → Booking alerts; empty address = the
+  // Support Email), plus ADMIN_NOTIFY_EMAIL if that is set in Vercel.
+  if (config.bookingAlertsEnabled) {
+    const alert = bookingAlertEmail(booking, {
+      inrRate: config.exchangeRates.INR,
+      adminUrl: `${getSiteUrl()}/admin/bookings`,
+    });
+    const to = new Set(
+      [config.bookingAlertEmail || config.supportEmail, process.env.ADMIN_NOTIFY_EMAIL]
+        .map((a) => a?.trim().toLowerCase())
+        .filter((a): a is string => !!a)
+    );
+    for (const addr of to) await sendEmail({ to: addr, ...alert, replyTo: booking.clientEmail });
+  }
 
   return NextResponse.json(serializeBooking(booking), { status: 201 });
 }
