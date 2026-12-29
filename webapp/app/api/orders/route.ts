@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import type { Order } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { serializeOrder } from "@/lib/serialize";
-import { getSiteConfig } from "@/lib/site-config";
+import { getSiteConfig, isPaymentMethodOn } from "@/lib/site-config";
 import { sendEmail, notifyAdmin, orderConfirmationEmail, escapeHtml } from "@/lib/email";
 import { orderCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
@@ -44,6 +44,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: formatZodError(parsed.error) }, { status: 400 });
   }
   const { items, couponCode, paymentMethod, shippingMethod, customer, shipping } = parsed.data;
+  if (!isPaymentMethodOn(await getSiteConfig(), paymentMethod || "cod")) {
+    return NextResponse.json({ error: "This payment method isn't available right now. Please choose another one." }, { status: 403 });
+  }
 
   const resolved: ResolvedCartLine[] = [];
   for (const line of items) {

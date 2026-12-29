@@ -284,7 +284,7 @@ export function BookingClient({ initialPackage }: { initialPackage?: string }) {
                   {submitting ? "Submitting…" : "Confirm Booking"}
                 </button>
 
-                <p className="checkout-final-note">Payment instructions (Bank Transfer / Cash on Delivery) will be sent to your email after booking.</p>
+                <p className="checkout-final-note">Payment instructions will be sent to your email after booking.</p>
               </form>
             )}
           </div>

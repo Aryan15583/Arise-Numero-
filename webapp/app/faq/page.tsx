@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { JsonLd } from "@/components/JsonLd";
+import { getSiteConfig } from "@/lib/site-config";
+import { offeredPayments, paymentMethodsText } from "@/lib/payment-methods";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 
 export const metadata = pageMetadata({
@@ -115,17 +117,34 @@ const GROUPS: { title: string; items: Faq[] }[] = [
   },
 ];
 
-const faqJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "FAQPage",
-  mainEntity: GROUPS.flatMap((g) => g.items).map((item) => ({
-    "@type": "Question",
-    name: item.q,
-    acceptedAnswer: { "@type": "Answer", text: item.a },
-  })),
-};
+// Payment answers follow the methods switched on in Admin → Settings.
+export const revalidate = 300;
 
-export default function FaqPage() {
+function groupsFor(p: ReturnType<typeof offeredPayments>) {
+  const methods = paymentMethodsText(p);
+  return GROUPS.map((g) => ({
+    ...g,
+    items: g.items
+      .filter((item) => p.bankTransfer || item.q !== "How does bank transfer work?")
+      .map((item) =>
+        item.q === "Which payment methods do you accept?"
+          ? { ...item, a: methods ? `You can pay by ${methods}. The options available to you are shown at checkout.` : "Please contact us to place an order." }
+          : item
+      ),
+  }));
+}
+
+export default async function FaqPage() {
+  const groups = groupsFor(offeredPayments(await getSiteConfig()));
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: groups.flatMap((g) => g.items).map((item) => ({
+      "@type": "Question",
+      name: item.q,
+      acceptedAnswer: { "@type": "Answer", text: item.a },
+    })),
+  };
   return (
     <>
       <JsonLd data={faqJsonLd} />
@@ -145,7 +164,7 @@ export default function FaqPage() {
         </div>
 
         <div className="container faq-layout">
-          {GROUPS.map((group) => (
+          {groups.map((group) => (
             <section key={group.title} className="faq-group" aria-labelledby={`faq-${group.title}`}>
               <h2 id={`faq-${group.title}`} className="faq-group-title">{group.title}</h2>
               {group.items.map((item) => (

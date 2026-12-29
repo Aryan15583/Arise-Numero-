@@ -60,6 +60,10 @@ export function CheckoutClient() {
   const [cashfreeEnabled, setCashfreeEnabled] = useState(false);
   const [cashfreeMode, setCashfreeMode] = useState<"sandbox" | "production">("sandbox");
   const [razorpayEnabled, setRazorpayEnabled] = useState(false);
+  // Cash on Delivery / Bank Transfer are switched on or off in Admin → Settings.
+  const [codEnabled, setCodEnabled] = useState(true);
+  const [bankEnabled, setBankEnabled] = useState(false);
+  const [configLoaded, setConfigLoaded] = useState(false);
   const [couponCode, setCouponCode] = useState<string | null>(null);
   const [discountPercent, setDiscountPercent] = useState(0);
   const [shippingRates, setShippingRates] = useState({ standard: 5.99, express: 14.99, freeThreshold: 50 });
@@ -72,6 +76,20 @@ export function CheckoutClient() {
         setCashfreeEnabled(!!d.cashfreeEnabled);
         setCashfreeMode(d.cashfreeMode === "production" ? "production" : "sandbox");
         setRazorpayEnabled(!!d.razorpayEnabled);
+        const cod = d.codEnabled !== false;
+        const bank = !!d.bankTransferEnabled;
+        setCodEnabled(cod);
+        setBankEnabled(bank);
+        // Pre-select the first method on offer if the current one is switched off.
+        const offered: PaymentMethod[] = [
+          ...(cod ? (["cod"] as const) : []),
+          ...(d.razorpayEnabled ? (["razorpay"] as const) : []),
+          ...(d.cashfreeEnabled ? (["cashfree"] as const) : []),
+          ...(d.paypalClientId ? (["paypal"] as const) : []),
+          ...(bank ? (["bank_transfer"] as const) : []),
+        ];
+        setPaymentMethod((cur) => (offered.includes(cur) ? cur : offered[0] ?? cur));
+        setConfigLoaded(true);
         setShippingRates({
           standard: d.standardShippingUsd ?? 5.99,
           express: d.expressShippingUsd ?? 14.99,
@@ -341,12 +359,16 @@ export function CheckoutClient() {
           <p className="payment-note">Choose how you&apos;d like to pay. We never ask for card numbers directly on this site.</p>
 
           <div className="payment-tabs" role="tablist" aria-label="Select payment method">
-            <button type="button" className={`payment-tab ${paymentMethod === "cod" ? "active" : ""}`} onClick={() => setPaymentMethod("cod")}>
-              <Icon name="cash" size={16} /> Cash on Delivery
-            </button>
-            <button type="button" className={`payment-tab ${paymentMethod === "bank_transfer" ? "active" : ""}`} onClick={() => setPaymentMethod("bank_transfer")}>
-              <Icon name="bank" size={16} /> Bank Transfer
-            </button>
+            {codEnabled && (
+              <button type="button" className={`payment-tab ${paymentMethod === "cod" ? "active" : ""}`} onClick={() => setPaymentMethod("cod")}>
+                <Icon name="cash" size={16} /> Cash on Delivery
+              </button>
+            )}
+            {bankEnabled && (
+              <button type="button" className={`payment-tab ${paymentMethod === "bank_transfer" ? "active" : ""}`} onClick={() => setPaymentMethod("bank_transfer")}>
+                <Icon name="bank" size={16} /> Bank Transfer
+              </button>
+            )}
             {razorpayEnabled && (
               <button type="button" className={`payment-tab ${paymentMethod === "razorpay" ? "active" : ""}`} onClick={() => setPaymentMethod("razorpay")}>
                 <Icon name="phone" size={16} /> UPI / GPay / Card{cashfreeEnabled ? " · Razorpay" : ""}
@@ -364,12 +386,17 @@ export function CheckoutClient() {
             )}
           </div>
 
-          {paymentMethod === "cod" && (
+          {configLoaded && !codEnabled && !bankEnabled && !razorpayEnabled && !cashfreeEnabled && !paypalClientId && (
+            <div className="payment-panel">
+              <p className="payment-redirect-note">Online ordering is paused at the moment. Please contact us to place an order.</p>
+            </div>
+          )}
+          {paymentMethod === "cod" && codEnabled && (
             <div className="payment-panel">
               <p className="payment-redirect-note">Pay in cash when your order is delivered. Please keep the exact amount ready.</p>
             </div>
           )}
-          {paymentMethod === "bank_transfer" && (
+          {paymentMethod === "bank_transfer" && bankEnabled && (
             <div className="payment-panel">
               <p className="payment-redirect-note">
                 We&apos;ll email you our bank details after you place the order. Your order ships once payment is confirmed.
@@ -468,7 +495,7 @@ export function CheckoutClient() {
           </label>
         </div>
 
-        {paymentMethod !== "paypal" && paymentMethod !== "cashfree" && paymentMethod !== "razorpay" && (
+        {((paymentMethod === "cod" && codEnabled) || (paymentMethod === "bank_transfer" && bankEnabled)) && (
           <button
             type="button"
             className="btn btn-primary btn-lg btn-full place-order-btn"

@@ -15,9 +15,19 @@ type SiteConfig = {
   announcementText: string;
   announcementLink: string;
   exchangeRates: { USD: number; INR: number; EUR: number; GBP: number; AUD: number };
+  paymentMethods: Record<MethodId, boolean>;
+  // Read-only: whether each gateway's keys are set in Vercel (and its mode).
+  gateways?: { razorpay: string | null; cashfree: string | null; paypal: string | null };
 };
 
-type PublicConfig = { paypalClientId: string | null; cashfreeEnabled: boolean; cashfreeMode: string; razorpayEnabled?: boolean; razorpayMode?: string | null };
+type MethodId = "cod" | "razorpay" | "cashfree" | "paypal" | "bank_transfer";
+const METHODS: { id: MethodId; label: string; gateway?: "razorpay" | "cashfree" | "paypal" }[] = [
+  { id: "cod", label: "Cash on Delivery" },
+  { id: "razorpay", label: "UPI / Google Pay / Card — Razorpay", gateway: "razorpay" },
+  { id: "cashfree", label: "UPI / Google Pay / Card — Cashfree", gateway: "cashfree" },
+  { id: "paypal", label: "PayPal", gateway: "paypal" },
+  { id: "bank_transfer", label: "Bank Transfer" },
+];
 
 export default function AdminSettingsPage() {
   const { showToast, ToastEl } = useAdminToast();
@@ -29,12 +39,10 @@ export default function AdminSettingsPage() {
   const formRates = config?.exchangeRates as Record<string, number> | undefined;
   const entryRate = entryCurrency === "USD" ? 1 : formRates?.[entryCurrency] || rateOf(entryCurrency);
   const [savingConfig, setSavingConfig] = useState(false);
-  const [publicConfig, setPublicConfig] = useState<PublicConfig | null>(null);
   const [loggingOutEverywhere, setLoggingOutEverywhere] = useState(false);
 
   useEffect(() => {
     adminFetchJson<SiteConfig>("/api/admin/settings/site").then(setConfig).catch(() => {});
-    fetch("/api/config").then((r) => r.json()).then(setPublicConfig).catch(() => {});
   }, []);
 
   async function logoutEverywhere() {
@@ -132,7 +140,7 @@ export default function AdminSettingsPage() {
                 />
                 <p className="form-hint">Shown in a slim bar at the top of every page. Leave the text empty to hide it. Visitors can dismiss it; changing the text shows it again.</p>
               </div>
-              <div className="form-full">
+              {config.paymentMethods?.bank_transfer && <div className="form-full">
                 <label className="form-label" htmlFor="bank-instructions">Bank transfer instructions</label>
                 <textarea
                   id="bank-instructions"
@@ -144,7 +152,7 @@ export default function AdminSettingsPage() {
                   placeholder={"Account name, bank, account number / IFSC or IBAN, etc."}
                 />
                 <p className="form-hint">Shown only to customers who choose bank transfer — in their confirmation email and on the order-confirmed screen. Leave empty to say &quot;we&apos;ll email you our bank details&quot;.</p>
-              </div>
+              </div>}
               <div className="form-full">
                 <label className="form-label" style={{ marginBottom: 8, display: "block" }}>Currency Exchange Rates (per 1 USD)</label>
                 <div className="form-grid form-grid-3">
@@ -174,31 +182,52 @@ export default function AdminSettingsPage() {
       </div>
 
       <div className="card">
-        <div className="card-header"><span className="card-title">💳 Payment Gateways</span></div>
+        <div className="card-header"><span className="card-title">💳 Payment Methods</span></div>
         <div className="card-body">
           <p style={{ fontSize: "0.875rem", color: "var(--text-muted)", marginBottom: 16 }}>
-            Configured via environment variables in Vercel (Settings → Environment Variables), not editable here for security. See <code>DEPLOY.md</code> for setup steps.
+            Choose which payment options customers see at checkout. Online gateways also need their keys set in Vercel
+            (Settings → Environment Variables; see <code>DEPLOY.md</code>) — until then they stay hidden even when switched on.
           </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className={`badge ${publicConfig?.cashfreeEnabled ? "badge-active" : "badge-inactive"}`}>
-                {publicConfig?.cashfreeEnabled ? "Configured" : "Not configured"}
-              </span>
-              <span>Cashfree (UPI / GPay / Mastercard / Visa) {publicConfig?.cashfreeEnabled && `— ${publicConfig.cashfreeMode} mode`}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className={`badge ${publicConfig?.razorpayEnabled ? "badge-active" : "badge-inactive"}`}>
-                {publicConfig?.razorpayEnabled ? "Configured" : "Not configured"}
-              </span>
-              <span>Razorpay (UPI / Google Pay / cards / netbanking) {publicConfig?.razorpayEnabled && `— ${publicConfig.razorpayMode} mode`}</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-              <span className={`badge ${publicConfig?.paypalClientId ? "badge-active" : "badge-inactive"}`}>
-                {publicConfig?.paypalClientId ? "Configured" : "Not configured"}
-              </span>
-              <span>PayPal</span>
-            </div>
-          </div>
+          {!config ? (
+            <p>Loading…</p>
+          ) : (
+            <>
+              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                {METHODS.map((m) => {
+                  const on = !!config.paymentMethods?.[m.id];
+                  const setUp = m.gateway ? config.gateways?.[m.gateway] ?? null : "ready";
+                  return (
+                    <div key={m.id} className="toggle-wrap" style={{ marginTop: 0 }}>
+                      <button
+                        type="button"
+                        className={`toggle ${on ? "on" : ""}`}
+                        aria-pressed={on}
+                        aria-label={`Offer ${m.label}`}
+                        onClick={() => setConfig({ ...config, paymentMethods: { ...config.paymentMethods, [m.id]: !on } })}
+                      />
+                      <span className="toggle-label">
+                        {m.label}
+                        {m.gateway && (
+                          <span className={`badge ${setUp ? "badge-active" : "badge-inactive"}`} style={{ marginLeft: 8 }}>
+                            {setUp ? (setUp === "configured" ? "Keys set" : `Keys set — ${setUp} mode`) : "Keys not set"}
+                          </span>
+                        )}
+                        {on && m.gateway && !setUp && <span className="form-hint"> — hidden until its keys are set</span>}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              {!METHODS.some((m) => config.paymentMethods?.[m.id] && (!m.gateway || config.gateways?.[m.gateway])) && (
+                <p className="form-hint" style={{ color: "var(--error)", marginTop: 12 }}>
+                  No payment method is available — customers won&apos;t be able to place orders.
+                </p>
+              )}
+              <button className="btn btn-primary" style={{ marginTop: 16 }} onClick={saveConfig} disabled={savingConfig}>
+                {savingConfig ? "Saving…" : "Save payment methods"}
+              </button>
+            </>
+          )}
         </div>
       </div>
 
