@@ -6,6 +6,7 @@ import { bookingCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { READING_PACKAGES } from "@/lib/reading-packages";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
+import { getSiteConfig } from "@/lib/site-config";
 
 const PACKAGE_PRICES: Record<string, { label: string; price: number }> = Object.fromEntries(
   READING_PACKAGES.map((p) => [p.key, { label: p.name, price: p.price }])
@@ -61,7 +62,9 @@ export async function POST(req: NextRequest) {
   });
 
   const { subject, html } = bookingConfirmationEmail(booking);
-  await sendEmail({ to: booking.clientEmail, subject, html });
+  // Replies ("my number is wrong") go to the support address in Admin → Settings.
+  const { supportEmail } = await getSiteConfig();
+  await sendEmail({ to: booking.clientEmail, subject, html, replyTo: supportEmail || undefined });
   await notifyAdmin(
     `New booking — ${booking.packageSelected || "reading"}`,
     `<p>${escapeHtml(booking.clientEmail)} (${escapeHtml(booking.clientPhone || "no phone")}) booked a ${escapeHtml(booking.packageSelected || "reading")}.</p>`

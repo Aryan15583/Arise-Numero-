@@ -86,7 +86,9 @@ function getSmtpTransport(cfg: NonNullable<ReturnType<typeof smtpConfig>>): Tran
   return smtpTransport;
 }
 
-export async function sendEmail(opts: { to: string; subject: string; html: string }): Promise<SendEmailResult> {
+// replyTo: where the customer's reply should go (e.g. the support address),
+// since the sending address may not be a monitored mailbox.
+export async function sendEmail(opts: { to: string; subject: string; html: string; replyTo?: string }): Promise<SendEmailResult> {
   const provider = emailProvider();
   if (!provider) {
     console.log(`[email:not-configured] would send to ${opts.to}: ${opts.subject}`);
@@ -101,13 +103,20 @@ export async function sendEmail(opts: { to: string; subject: string; html: strin
         to: opts.to,
         subject: opts.subject,
         html: opts.html,
+        ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
       });
       return "sent";
     }
 
     // The Resend SDK reports API rejections (unverified sender, bad key, ...)
     // in `error` rather than throwing, so check both.
-    const { error } = await getClient()!.emails.send({ from: FROM_ADDRESS, to: opts.to, subject: opts.subject, html: opts.html });
+    const { error } = await getClient()!.emails.send({
+      from: FROM_ADDRESS,
+      to: opts.to,
+      subject: opts.subject,
+      html: opts.html,
+      ...(opts.replyTo ? { replyTo: opts.replyTo } : {}),
+    });
     if (error) {
       console.error("Failed to send email:", error);
       return "failed";
@@ -305,16 +314,38 @@ export function newsletterWelcomeEmail(opts: {
 export function bookingConfirmationEmail(booking: {
   id: string;
   packageSelected: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  clientEmail?: string | null;
+  clientPhone?: string | null;
+  sessionDate?: string | null;
 }): { subject: string; html: string } {
+  const name = [booking.firstName, booking.lastName].filter(Boolean).join(" ");
+  // What the customer gave us, so they can spot a typo (e.g. in the number).
+  const rows: [string, string | null | undefined][] = [
+    ["Reading", booking.packageSelected || "Numerology reading"],
+    ["Name", name],
+    ["Email", booking.clientEmail],
+    ["Contact number", booking.clientPhone],
+    ["Preferred session date", booking.sessionDate],
+  ];
+  const details = rows
+    .filter(([, v]) => v)
+    .map(
+      ([k, v]) =>
+        `<tr><td style="padding:4px 12px 4px 0;color:#7a6e8a;white-space:nowrap;">${k}</td><td style="padding:4px 0;"><strong>${escapeHtml(v as string)}</strong></td></tr>`
+    )
+    .join("");
   return {
     subject: `Booking Confirmed — ${booking.packageSelected || "Numerology Reading"}`,
-    html: `
-      <div style="font-family:sans-serif;max-width:480px;margin:auto;">
-        <h1 style="color:#b8975a;">Arise Numero</h1>
-        <p>Thank you for booking a <strong>${escapeHtml(booking.packageSelected || "numerology reading")}</strong>.</p>
-        <p>We'll be in touch within 24 hours to confirm the details.</p>
-      </div>
-    `,
+    html: emailShell(`
+      <p>Hi ${escapeHtml(booking.firstName || "there")},</p>
+      <p>Thank you for booking a <strong>${escapeHtml(booking.packageSelected || "numerology reading")}</strong>.</p>
+      <h3 style="margin-bottom:4px;">Your details</h3>
+      <table style="border-collapse:collapse;font-size:14px;">${details}</table>
+      <p style="font-size:13px;color:#7a6e8a;">If anything here is wrong — especially your contact number — just reply to this email.</p>
+      <p>We'll be in touch within 24 hours to confirm the details.</p>
+    `),
   };
 }
 
