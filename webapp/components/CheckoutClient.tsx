@@ -7,6 +7,8 @@ import { useCart } from "./CartContext";
 import { useCurrency } from "./CurrencyContext";
 import { LAST_ORDER_KEY } from "./TrackOrderClient";
 import { Icon } from "./Icon";
+import { EXPRESS_TIME, regionForCountry } from "@/lib/shipping";
+
 
 const COUNTRIES = [
   { value: "", label: "Select country…" },
@@ -312,7 +314,7 @@ export function CheckoutClient() {
               <input type="radio" name="shipping_method" checked={shippingMethod === "standard"} onChange={() => setShippingMethod("standard")} />
               <div className="shipping-option-info">
                 <span className="shipping-name">Standard Shipping</span>
-                <span className="shipping-time">7–14 business days · free over {format(shippingRates.freeThreshold)}</span>
+                <span className="shipping-time">{(regionForCountry(country)?.time ?? "5–25 business days")} · free over {format(shippingRates.freeThreshold)}</span>
               </div>
               <span className="shipping-cost">{afterDiscount >= shippingRates.freeThreshold ? "Free" : format(shippingRates.standard)}</span>
             </label>
@@ -320,7 +322,7 @@ export function CheckoutClient() {
               <input type="radio" name="shipping_method" checked={shippingMethod === "express"} onChange={() => setShippingMethod("express")} />
               <div className="shipping-option-info">
                 <span className="shipping-name">Express Shipping</span>
-                <span className="shipping-time">3–5 business days</span>
+                <span className="shipping-time">{EXPRESS_TIME}</span>
               </div>
               <span className="shipping-cost">{format(shippingRates.express)}</span>
             </label>

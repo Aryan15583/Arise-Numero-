@@ -20,7 +20,7 @@ const GROUPS: { title: string; items: Faq[] }[] = [
       {
         q: "Do you ship worldwide?",
         a: "Yes. We ship our crystals and jewellery worldwide. Delivery times and shipping costs depend on your region.",
-        link: { href: "/returns#shipping", label: "See shipping rates and delivery times" },
+        link: { href: "/shipping", label: "See shipping charges and delivery times" },
       },
       {
         q: "How long will my order take to arrive?",

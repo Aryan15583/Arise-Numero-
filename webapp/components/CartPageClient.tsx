@@ -243,7 +243,7 @@ export function CartPageClient() {
         <p className="security-note"><Icon name="lock" size={16} /> Pay by {[onlinePay.cashfree && "UPI, Google Pay or card", onlinePay.paypal && "PayPal", "Cash on Delivery", "bank transfer"].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " or $1")} at checkout.</p>
 
         <p className="cart-policy-note">
-          <Link href="/returns">14-day returns</Link> · <Link href="/returns#shipping">Shipping info</Link>
+          <Link href="/returns">14-day returns</Link> · <Link href="/shipping">Shipping info</Link>
         </p>
       </aside>
     </div>

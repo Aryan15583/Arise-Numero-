@@ -16,6 +16,7 @@ import { isPriced } from "@/lib/pricing";
 import type { ProductDetail, ProductTypeInfo } from "@/lib/product-types";
 import { thumbnailFor } from "@/lib/product-thumbs";
 import { Icon } from "./Icon";
+import { DISPATCH_TIME, EXPRESS_TIME, SHIPPING_REGIONS } from "@/lib/shipping";
 
 export function ProductDetailClient({
   product,
@@ -282,19 +283,17 @@ export function ProductDetailClient({
         {activeTab === "shipping" && (
           <div className="tab-panel">
             <h3>Shipping Information</h3>
-            <table className="info-table" aria-label="Shipping rates and delivery times">
-              <thead><tr><th>Region</th><th>Estimated Delivery</th><th>Cost</th></tr></thead>
+            <table className="info-table" aria-label="Estimated delivery times">
+              <thead><tr><th>Destination</th><th>Estimated delivery (Standard)</th></tr></thead>
               <tbody>
-                <tr><td>India</td><td>5–10 business days</td><td>Free over ₹2000 / ₹150 otherwise</td></tr>
-                <tr><td>USA &amp; Canada</td><td>7–14 business days</td><td>Free over $50 / $5.99 otherwise</td></tr>
-                <tr><td>Europe (EU)</td><td>10–18 business days</td><td>Free over €45 / €6.99 otherwise</td></tr>
-                <tr><td>UK</td><td>10–16 business days</td><td>Free over £40 / £5.99 otherwise</td></tr>
-                <tr><td>Australia &amp; NZ</td><td>12–20 business days</td><td>Free over A$60 / A$9.99 otherwise</td></tr>
-                <tr><td>Rest of World</td><td>14–25 business days</td><td>$9.99 flat</td></tr>
+                {SHIPPING_REGIONS.map((r) => (
+                  <tr key={r.id}><td>{r.name}</td><td>{r.time}</td></tr>
+                ))}
               </tbody>
             </table>
+            <p className="info-note">Dispatched within {DISPATCH_TIME}. {freeShippingThreshold > 0 && <>Standard shipping is free on orders over {format(freeShippingThreshold)}. </>}Express ({EXPRESS_TIME}) is available at checkout.</p>
             <p className="info-note"><strong>Customs &amp; Duties:</strong> International orders may be subject to import duties or taxes levied by the destination country. These charges are the buyer&apos;s responsibility.</p>
-            <p><Link href="/returns">View full shipping &amp; returns policy →</Link></p>
+            <p><Link href="/shipping">View the full shipping &amp; delivery policy →</Link></p>
           </div>
         )}
 

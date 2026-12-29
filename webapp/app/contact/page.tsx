@@ -17,7 +17,7 @@ export const metadata = pageMetadata({
 const FAQS = [
   {
     q: "How long does shipping take?",
-    a: "Delivery times vary by region: India (5–10 days), USA/Canada (7–14 days), Europe (10–18 days), Australia (12–20 days). See our full Shipping Policy.",
+    a: "Delivery times vary by region: India (5–10 business days), USA/Canada (7–14), UK (10–16), Europe (10–18), Australia/NZ (12–20) and the rest of the world (14–25). See our Shipping & Delivery Policy.",
   },
   {
     q: "Are the crystals genuine?",
