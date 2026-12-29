@@ -87,12 +87,13 @@ export default function AdminBookingsPage() {
           ) : (
             <div className="table-wrap">
               <table>
-                <thead><tr><SelectAllCell bulk={del.bulk} /><th>Email</th><th>Package</th><th>Birth Name</th><th>DOB</th><th>Session Date</th><th>Status</th><th>Actions</th></tr></thead>
+                <thead><tr><SelectAllCell bulk={del.bulk} /><th>Email</th><th>Phone</th><th>Package</th><th>Birth Name</th><th>DOB</th><th>Session Date</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   {bookings.map((b) => (
                     <tr key={b.id}>
                       <SelectCell bulk={del.bulk} item={b} label={b.clientEmail} />
                       <td>{b.clientEmail}</td>
+                      <td>{b.clientPhone ? <a href={`tel:${b.clientPhone.replace(/[^+0-9]/g, "")}`}>{b.clientPhone}</a> : "—"}</td>
                       <td><span className="badge badge-gold">{b.packageSelected || "—"}</span></td>
                       <td>{b.birthName}</td>
                       <td>{b.dateOfBirth}</td>
@@ -130,6 +131,7 @@ export default function AdminBookingsPage() {
             <div className="modal-body">
               <div style={{ display: "grid", gap: 10, fontSize: "0.9rem" }}>
                 <div><strong>Email:</strong> {viewing.clientEmail}</div>
+                <div><strong>Phone:</strong> {viewing.clientPhone ? <a href={`tel:${viewing.clientPhone.replace(/[^+0-9]/g, "")}`}>{viewing.clientPhone}</a> : "—"}</div>
                 <div><strong>Name:</strong> {viewing.firstName} {viewing.lastName}</div>
                 <div><strong>Birth Name:</strong> {viewing.birthName}</div>
                 <div><strong>Date of Birth:</strong> {viewing.dateOfBirth}</div>
