@@ -6,6 +6,7 @@ import { getClientIp } from "@/lib/rate-limit";
 import { isRazorpayConfigured, razorpayMode } from "@/lib/razorpay";
 import { isCashfreeConfigured } from "@/lib/cashfree";
 import { logAudit } from "@/lib/audit";
+import { isWhatsAppConfigured } from "@/lib/whatsapp";
 
 // ADMIN: view/edit store-wide settings (shipping rates, free-shipping
 // threshold, currency exchange rates, store name/support email) without a
@@ -39,5 +40,6 @@ function gatewayStatus() {
     razorpay: isRazorpayConfigured() ? razorpayMode() : null,
     cashfree: isCashfreeConfigured() ? (process.env.CASHFREE_MODE === "production" ? "production" : "sandbox") : null,
     paypal: process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_SECRET ? "configured" : null,
+    whatsapp: isWhatsAppConfigured() ? "configured" : null,
   };
 }

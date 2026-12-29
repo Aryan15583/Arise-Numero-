@@ -310,6 +310,13 @@ export const adminSiteConfigSchema = z.object({
   storeName: z.string().min(1).max(120).optional(),
   supportEmail: z.string().email().optional(),
   bookingAlertsEnabled: z.boolean().optional(),
+  whatsappAlertsEnabled: z.boolean().optional(),
+  whatsappAlertNumber: z
+    .string()
+    .trim()
+    .max(25)
+    .refine((v) => v === "" || /^\+?[0-9][0-9\s()-]{6,22}$/.test(v), { message: "WhatsApp number must be a phone number with the country code, e.g. +91 98765 43210." })
+    .optional(),
   bookingAlertEmail: z.union([z.literal(""), z.string().trim().email("Booking alert email must be a valid email address.")]).optional(),
   standardShippingUsd: z.number().min(0).optional(),
   expressShippingUsd: z.number().min(0).optional(),

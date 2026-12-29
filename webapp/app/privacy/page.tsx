@@ -101,6 +101,7 @@ export default function PrivacyPage() {
                 <li><strong>Payments:</strong> Cashfree Payments, Razorpay and PayPal, to process your payment</li>
                 <li><strong>Hosting and database:</strong> Vercel and Neon, which host this website and its data</li>
                 <li><strong>Email:</strong> Google (Gmail), to send order confirmations and replies</li>
+                <li><strong>Booking alerts:</strong> Meta (WhatsApp), to notify us of a new reading booking with your name and contact number</li>
                 <li><strong>Delivery:</strong> shipping carriers, to deliver your order</li>
                 <li><strong>Analytics:</strong> Google Analytics, only if you accept analytics cookies</li>
                 <li><strong>Authorities:</strong> where the law requires it</li>
