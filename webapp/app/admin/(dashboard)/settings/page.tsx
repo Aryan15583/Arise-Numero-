@@ -8,6 +8,8 @@ import { useAdminCurrency } from "@/components/admin/AdminCurrency";
 type SiteConfig = {
   storeName: string;
   supportEmail: string;
+  bookingAlertsEnabled: boolean;
+  bookingAlertEmail: string;
   standardShippingUsd: number;
   expressShippingUsd: number;
   freeShippingThresholdUsd: number;
@@ -93,6 +95,35 @@ export default function AdminSettingsPage() {
               <div className="form-group">
                 <label className="form-label">Support Email</label>
                 <input className="form-input" value={config.supportEmail} onChange={(e) => setConfig({ ...config, supportEmail: e.target.value })} />
+              </div>
+              <div className="form-full">
+                <label className="form-label" htmlFor="booking-alert-email">New booking alerts</label>
+                <div className="toggle-wrap" style={{ marginTop: 0, marginBottom: 8 }}>
+                  <button
+                    type="button"
+                    className={`toggle ${config.bookingAlertsEnabled !== false ? "on" : ""}`}
+                    aria-pressed={config.bookingAlertsEnabled !== false}
+                    aria-label="Email me when someone books a reading"
+                    onClick={() => setConfig({ ...config, bookingAlertsEnabled: config.bookingAlertsEnabled === false })}
+                  />
+                  <span className="toggle-label">Email me when someone books a reading</span>
+                </div>
+                {config.bookingAlertsEnabled !== false && (
+                  <>
+                    <input
+                      id="booking-alert-email"
+                      className="form-input"
+                      type="email"
+                      value={config.bookingAlertEmail || ""}
+                      placeholder={config.supportEmail || "you@example.com"}
+                      onChange={(e) => setConfig({ ...config, bookingAlertEmail: e.target.value })}
+                    />
+                    <p className="form-hint">
+                      Each new booking is emailed here with the customer&apos;s name, contact number, birth details and plan. Leave empty to use the
+                      Support Email ({config.supportEmail || "not set"}).
+                    </p>
+                  </>
+                )}
               </div>
               <MoneyField
                 id="ship-standard"

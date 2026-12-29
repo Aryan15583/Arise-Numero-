@@ -19,6 +19,10 @@ export type SiteConfig = {
   // Which payment methods checkout offers (Admin → Settings). An online
   // gateway also needs its keys set in Vercel before it can be shown.
   paymentMethods: PaymentMethodSwitches;
+  // New-booking alert email to the owner (Admin → Settings). Empty address =
+  // the Support Email.
+  bookingAlertsEnabled: boolean;
+  bookingAlertEmail: string;
 };
 
 export const PAYMENT_METHOD_IDS = ["cod", "razorpay", "cashfree", "paypal", "bank_transfer"] as const;
@@ -36,6 +40,8 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   announcementText: "",
   announcementLink: "",
   paymentMethods: { cod: true, razorpay: true, cashfree: false, paypal: false, bank_transfer: false },
+  bookingAlertsEnabled: true,
+  bookingAlertEmail: "",
 };
 
 const SITE_CONFIG_KEY = "site_config";
