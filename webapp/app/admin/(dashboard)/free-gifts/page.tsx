@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { adminFetchJson } from "@/lib/admin-api";
 import { useAdminToast } from "@/components/admin/useAdminToast";
+import { useAdminCurrency } from "@/components/admin/AdminCurrency";
 import { giftForAmount, sortTiers, type FreeGiftSettings, type FreeGiftTier } from "@/lib/free-gift-rules";
 
 type ProductOption = { id: string; name: string; imageUrl: string | null };
 
 const STEP = 50;
-const rupees = (n: number) => `₹${Math.round(n).toLocaleString("en-IN")}`;
 const newId = () => `tier_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
 // Free gifts by order value: e.g. every order gets a crystal plate, orders of
@@ -20,6 +20,15 @@ export default function AdminFreeGiftsPage() {
   const [saving, setSaving] = useState(false);
   const [products, setProducts] = useState<ProductOption[]>([]);
   const [preview, setPreview] = useState(1000);
+  // Tiers are stored in rupees; amounts are shown and typed in the admin
+  // currency menu's currency, converted with the shop's rates.
+  const { currency, rateOf } = useAdminCurrency();
+  const inrRate = rateOf("INR") || 1;
+  const curRate = currency === "USD" ? 1 : rateOf(currency) || 1;
+  const toCur = (inr: number) => (inr / inrRate) * curRate;
+  const fromCur = (v: number) => Math.round(((v / curRate) * inrRate) * 100) / 100;
+  const rupees = (inr: number) => formatMoney(toCur(inr), currency);
+  const symbol = currencySymbol(currency);
 
   useEffect(() => {
     adminFetchJson<FreeGiftSettings>("/api/admin/free-gifts")
@@ -36,7 +45,7 @@ export default function AdminFreeGiftsPage() {
   if (!settings) {
     return (
       <>
-        <Header />
+        <Header example={`${rupees(0)} → plate, ${rupees(1000)} → bracelet`} />
         <div className="card"><div className="card-body" style={{ padding: 24 }}>Loading…</div></div>
       </>
     );
@@ -87,7 +96,7 @@ export default function AdminFreeGiftsPage() {
 
   return (
     <>
-      <Header />
+      <Header example={`${rupees(0)} → plate, ${rupees(1000)} → bracelet`} />
 
       <div className="card">
         <div className="card-header">
@@ -111,15 +120,13 @@ export default function AdminFreeGiftsPage() {
         <div className="card-header">
           <span className="card-title">Price range</span>
           <label className="gift-max">
-            Slider up to ₹
-            <input
-              type="number"
+            Slider up to {symbol}
+            <CurrencyInput
               className="form-input"
-              min={500}
-              step={500}
-              value={max}
-              onChange={(e) => setMax(Number(e.target.value) || 0)}
-              aria-label="Highest value on the slider, in rupees"
+              currency={currency}
+              value={toCur(max)}
+              onChange={(v) => setMax(Math.round(fromCur(v)))}
+              ariaLabel={`Highest value on the slider, in ${currency}`}
             />
           </label>
         </div>
@@ -137,7 +144,7 @@ export default function AdminFreeGiftsPage() {
               </span>
             ))}
           </div>
-          <div className="gift-scale" aria-hidden="true"><span>₹0</span><span>{rupees(max / 2)}</span><span>{rupees(max)}</span></div>
+          <div className="gift-scale" aria-hidden="true"><span>{rupees(0)}</span><span>{rupees(max / 2)}</span><span>{rupees(max)}</span></div>
 
           <div className="gift-preview">
             <label htmlFor="gift-preview">Try an order value: <strong>{rupees(preview)}</strong></label>
@@ -154,7 +161,7 @@ export default function AdminFreeGiftsPage() {
         </div>
         {tiers.length === 0 ? (
           <div style={{ padding: "16px 24px 20px" }} className="text-muted">
-            No gifts yet. Add one — for example ₹0 → Crystal plate (every order), ₹1,000 → Bracelet.
+            No gifts yet. Add one — for example {rupees(0)} → Crystal plate (every order), {rupees(1000)} → Bracelet.
           </div>
         ) : (
           <div className="gift-tiers">
@@ -163,17 +170,15 @@ export default function AdminFreeGiftsPage() {
                 <div className="gift-tier-amount">
                   <label className="form-label" htmlFor={`min-${t.id}`}>Orders from</label>
                   <div className="gift-amount-row">
-                    <span>₹</span>
-                    <input
+                    <span>{symbol}</span>
+                    <CurrencyInput
                       id={`min-${t.id}`}
-                      type="number"
                       className="form-input"
-                      min={0}
-                      step={STEP}
-                      value={t.minInr}
-                      onChange={(e) => {
-                        const v = Math.max(0, Number(e.target.value) || 0);
-                        update({ tiers: tiers.map((x) => (x.id === t.id ? { ...x, minInr: v } : x)), sliderMaxInr: Math.max(max, v) });
+                      currency={currency}
+                      value={toCur(t.minInr)}
+                      onChange={(cur) => {
+                        const v = Math.max(0, fromCur(cur));
+                        update({ tiers: tiers.map((x) => (x.id === t.id ? { ...x, minInr: v } : x)), sliderMaxInr: Math.max(max, Math.ceil(v)) });
                       }}
                     />
                   </div>
@@ -236,13 +241,69 @@ export default function AdminFreeGiftsPage() {
   );
 }
 
-function Header() {
+function Header({ example }: { example: string }) {
   return (
     <div className="page-header">
       <div>
         <div className="page-title">Free Gifts</div>
-        <div className="page-subtitle">Give a free gift with orders above an amount — e.g. ₹0 → plate, ₹1,000 → bracelet</div>
+        <div className="page-subtitle">Give a free gift with orders above an amount — e.g. {example}</div>
       </div>
     </div>
+  );
+}
+
+function formatMoney(amount: number, currency: string): string {
+  const whole = Math.abs(amount - Math.round(amount)) < 0.005;
+  try {
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: whole ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return `${amount.toFixed(2)} ${currency}`;
+  }
+}
+
+function currencySymbol(code: string): string {
+  try {
+    const part = new Intl.NumberFormat(code === "INR" ? "en-IN" : "en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((x) => x.type === "currency");
+    return part?.value || code;
+  } catch {
+    return code;
+  }
+}
+
+// A number box for an amount in the chosen currency. Keeps the typed text
+// while editing (the stored rupee value is converted back and forth).
+function CurrencyInput({ id, className, currency, value, onChange, ariaLabel }: {
+  id?: string;
+  className?: string;
+  currency: string;
+  value: number;
+  onChange: (value: number) => void;
+  ariaLabel?: string;
+}) {
+  const [draft, setDraft] = useState<{ currency: string; text: string } | null>(null);
+  const shown = String(Math.round(value * 100) / 100);
+  return (
+    <input
+      id={id}
+      type="number"
+      min={0}
+      step="any"
+      inputMode="decimal"
+      className={className}
+      aria-label={ariaLabel}
+      value={draft && draft.currency === currency ? draft.text : shown}
+      onChange={(e) => {
+        setDraft({ currency, text: e.target.value });
+        onChange(Math.max(0, parseFloat(e.target.value) || 0));
+      }}
+      onBlur={() => setDraft(null)}
+    />
   );
 }
