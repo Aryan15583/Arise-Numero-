@@ -26,7 +26,13 @@ const PRINT_CSS = `
   @media print { .no-print { display: none !important; } .invoice-page { padding: 0; } body { background: #fff !important; } }
 `;
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ currency?: string }>;
+}) {
   await requireAdminPage();
 
   const { id } = await params;
@@ -47,7 +53,15 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
     addr = {};
   }
 
-  const usd = (n: number) => `$${n.toFixed(2)}`;
+  // Shown in the admin currency menu's currency (passed in the link from
+  // Orders) when it's one of the shop's own currencies; prices are stored in
+  // USD and converted with the rates in Admin → Settings.
+  const rates = config.exchangeRates as Record<string, number>;
+  const asked = ((await searchParams).currency || "").toUpperCase();
+  const currency = asked && rates[asked] > 0 ? asked : "USD";
+  const rate = currency === "USD" ? 1 : rates[currency];
+  const fmt = new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en", { style: "currency", currency });
+  const usd = (n: number) => fmt.format(n * rate);
 
   return (
     <div className="invoice-page">
@@ -143,9 +157,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <td className="right">{order.shippingUsd === 0 ? "Free" : usd(order.shippingUsd)}</td>
           </tr>
           <tr className="grand">
-            <td>Total (USD)</td>
+            <td>Total ({currency})</td>
             <td className="right">{usd(order.totalUsd)}</td>
           </tr>
+          {currency !== "USD" && (
+            <tr>
+              <td colSpan={2} className="right" style={{ fontSize: 12, color: "#7a6e8a" }}>= ${order.totalUsd.toFixed(2)} USD at {rate} {currency} per $1</td>
+            </tr>
+          )}
         </tbody>
       </table>
 

@@ -43,7 +43,7 @@ export default function AdminOrdersPage() {
   const [formMessage, setFormMessage] = useState("");
   const [formNotify, setFormNotify] = useState(true);
   const [saving, setSaving] = useState(false);
-  const { money } = useAdminCurrency();
+  const { money, currency } = useAdminCurrency();
 
   // "Delete…" shows a tick box on each row; ticked orders go to the confirm box.
   const bulk = useBulkSelect(orders, (o) => o.id);
@@ -247,7 +247,7 @@ export default function AdminOrdersPage() {
             </div>
             <div className="modal-footer">
               <button className="btn btn-danger" style={{ marginRight: "auto" }} onClick={() => setConfirming([viewing])}>Delete</button>
-              <a className="btn btn-ghost" href={`/admin/invoice/${viewing.id}`} target="_blank" rel="noopener noreferrer">🖨 Invoice</a>
+              <a className="btn btn-ghost" href={`/admin/invoice/${viewing.id}?currency=${currency}`} target="_blank" rel="noopener noreferrer">🖨 Invoice</a>
               <button className="btn btn-outline" onClick={() => openUpdate(viewing)}>Update order</button>
               <button className="btn btn-ghost" onClick={() => setViewing(null)}>Close</button>
             </div>
