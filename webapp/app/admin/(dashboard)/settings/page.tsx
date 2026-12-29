@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { adminFetchJson } from "@/lib/admin-api";
 import { useAdminToast } from "@/components/admin/useAdminToast";
+import { useAdminCurrency } from "@/components/admin/AdminCurrency";
 
 type SiteConfig = {
   storeName: string;
@@ -22,6 +23,11 @@ export default function AdminSettingsPage() {
   const { showToast, ToastEl } = useAdminToast();
 
   const [config, setConfig] = useState<SiteConfig | null>(null);
+  // Shipping boxes are typed in the admin currency menu's currency. The shop's
+  // own currencies use the rates being edited on this page.
+  const { currency: entryCurrency, rateOf } = useAdminCurrency();
+  const formRates = config?.exchangeRates as Record<string, number> | undefined;
+  const entryRate = entryCurrency === "USD" ? 1 : formRates?.[entryCurrency] || rateOf(entryCurrency);
   const [savingConfig, setSavingConfig] = useState(false);
   const [publicConfig, setPublicConfig] = useState<PublicConfig | null>(null);
   const [loggingOutEverywhere, setLoggingOutEverywhere] = useState(false);
@@ -80,26 +86,29 @@ export default function AdminSettingsPage() {
                 <label className="form-label">Support Email</label>
                 <input className="form-input" value={config.supportEmail} onChange={(e) => setConfig({ ...config, supportEmail: e.target.value })} />
               </div>
-              <RupeeField
+              <MoneyField
                 id="ship-standard"
-                label="Standard Shipping (₹)"
+                label="Standard Shipping"
                 usd={config.standardShippingUsd}
-                inrRate={config.exchangeRates.INR}
+                currency={entryCurrency}
+                rate={entryRate}
                 onChange={(usd) => setConfig({ ...config, standardShippingUsd: usd })}
               />
-              <RupeeField
+              <MoneyField
                 id="ship-express"
-                label="Express Shipping (₹)"
+                label="Express Shipping"
                 usd={config.expressShippingUsd}
-                inrRate={config.exchangeRates.INR}
+                currency={entryCurrency}
+                rate={entryRate}
                 onChange={(usd) => setConfig({ ...config, expressShippingUsd: usd })}
               />
-              <RupeeField
+              <MoneyField
                 id="ship-free"
-                label="Free Shipping on orders over (₹)"
+                label="Free Shipping on orders over"
                 hint="Standard shipping is free once the cart (after any coupon) reaches this amount. Enter 0 to always charge shipping."
                 usd={config.freeShippingThresholdUsd}
-                inrRate={config.exchangeRates.INR}
+                currency={entryCurrency}
+                rate={entryRate}
                 onChange={(usd) => setConfig({ ...config, freeShippingThresholdUsd: usd })}
               />
               <div className="form-full">
@@ -231,24 +240,27 @@ export default function AdminSettingsPage() {
   );
 }
 
-// A shipping amount typed in rupees. Prices are stored in US dollars, so it's
-// converted with the INR rate below (Currency exchange rates); the dollar
-// figure is shown underneath. Keeps the typed text while editing so the box
-// doesn't jump as the value is converted back and forth.
-function RupeeField({ id, label, hint, usd, inrRate, onChange }: {
+// A shipping amount typed in the currency chosen in the admin currency menu
+// (₹ by default). Prices are stored in US dollars: the shop's own currencies
+// convert with the rates on this page (as typed, before saving), others with
+// the live daily rate. The dollar figure is shown underneath. Keeps the typed
+// text while editing so the box doesn't jump as the value is converted.
+function MoneyField({ id, label, hint, usd, currency, rate, onChange }: {
   id: string;
   label: string;
   hint?: string;
   usd: number;
-  inrRate: number;
+  currency: string;
+  rate: number;
   onChange: (usd: number) => void;
 }) {
-  const rate = inrRate > 0 ? inrRate : 1;
-  const shown = String(Math.round(usd * rate * 100) / 100);
-  const [draft, setDraft] = useState<string | null>(null);
+  const r = rate > 0 ? rate : 1;
+  const shown = String(Math.round(usd * r * 100) / 100);
+  const [draft, setDraft] = useState<{ currency: string; text: string } | null>(null);
+  const text = draft && draft.currency === currency ? draft.text : shown;
   return (
     <div className="form-group">
-      <label className="form-label" htmlFor={id}>{label}</label>
+      <label className="form-label" htmlFor={id}>{label} ({currencySymbol(currency)})</label>
       <input
         id={id}
         type="number"
@@ -256,17 +268,29 @@ function RupeeField({ id, label, hint, usd, inrRate, onChange }: {
         step="any"
         inputMode="decimal"
         className="form-input"
-        value={draft ?? shown}
+        value={text}
         onChange={(e) => {
-          setDraft(e.target.value);
-          const inr = parseFloat(e.target.value);
-          onChange(Number.isFinite(inr) && inr > 0 ? Math.round((inr / rate) * 1e6) / 1e6 : 0);
+          setDraft({ currency, text: e.target.value });
+          const amount = parseFloat(e.target.value);
+          onChange(Number.isFinite(amount) && amount > 0 ? Math.round((amount / r) * 1e6) / 1e6 : 0);
         }}
         onBlur={() => setDraft(null)}
       />
       <p className="form-hint" style={{ marginTop: 4 }}>
-        {hint ? `${hint} ` : ""}= ${usd.toFixed(2)} at ₹{rate} per $1.
+        {hint ? `${hint} ` : ""}
+        {currency === "USD" ? "" : `= $${usd.toFixed(2)} at ${r} ${currency} per $1.`}
       </p>
     </div>
   );
+}
+
+function currencySymbol(code: string): string {
+  try {
+    const part = new Intl.NumberFormat(code === "INR" ? "en-IN" : "en", { style: "currency", currency: code, currencyDisplay: "narrowSymbol" })
+      .formatToParts(0)
+      .find((x) => x.type === "currency");
+    return part?.value || code;
+  } catch {
+    return code;
+  }
 }
