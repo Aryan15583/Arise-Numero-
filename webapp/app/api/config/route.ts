@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSiteConfig } from "@/lib/site-config";
 import { isCashfreeConfigured } from "@/lib/cashfree";
+import { isRazorpayConfigured, razorpayMode } from "@/lib/razorpay";
 import { prisma } from "@/lib/db";
 import { getProductTypes } from "@/lib/catalogue-options";
 
@@ -24,6 +25,8 @@ export async function GET() {
     paypalClientId: process.env.PAYPAL_CLIENT_ID || null,
     cashfreeEnabled: isCashfreeConfigured(),
     cashfreeMode: process.env.CASHFREE_MODE === "production" ? "production" : "sandbox",
+    razorpayEnabled: isRazorpayConfigured(),
+    razorpayMode: isRazorpayConfigured() ? razorpayMode() : null,
     storeName: config.storeName,
     standardShippingUsd: config.standardShippingUsd,
     expressShippingUsd: config.expressShippingUsd,

@@ -16,7 +16,7 @@ type SiteConfig = {
   exchangeRates: { USD: number; INR: number; EUR: number; GBP: number; AUD: number };
 };
 
-type PublicConfig = { paypalClientId: string | null; cashfreeEnabled: boolean; cashfreeMode: string };
+type PublicConfig = { paypalClientId: string | null; cashfreeEnabled: boolean; cashfreeMode: string; razorpayEnabled?: boolean; razorpayMode?: string | null };
 
 export default function AdminSettingsPage() {
   const { showToast, ToastEl } = useAdminToast();
@@ -158,7 +158,7 @@ export default function AdminSettingsPage() {
         <div className="card-header"><span className="card-title">💳 Payment Gateways</span></div>
         <div className="card-body">
           <p style={{ fontSize: "0.875rem", color: "var(--text-muted)", marginBottom: 16 }}>
-            Configured via environment variables (<code>.env</code>), not editable here for security. See <code>TODO.md</code> for setup steps.
+            Configured via environment variables in Vercel (Settings → Environment Variables), not editable here for security. See <code>DEPLOY.md</code> for setup steps.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -166,6 +166,12 @@ export default function AdminSettingsPage() {
                 {publicConfig?.cashfreeEnabled ? "Configured" : "Not configured"}
               </span>
               <span>Cashfree (UPI / GPay / Mastercard / Visa) {publicConfig?.cashfreeEnabled && `— ${publicConfig.cashfreeMode} mode`}</span>
+            </div>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <span className={`badge ${publicConfig?.razorpayEnabled ? "badge-active" : "badge-inactive"}`}>
+                {publicConfig?.razorpayEnabled ? "Configured" : "Not configured"}
+              </span>
+              <span>Razorpay (UPI / Google Pay / cards / netbanking) {publicConfig?.razorpayEnabled && `— ${publicConfig.razorpayMode} mode`}</span>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
               <span className={`badge ${publicConfig?.paypalClientId ? "badge-active" : "badge-inactive"}`}>

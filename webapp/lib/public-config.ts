@@ -8,6 +8,8 @@ export type PublicConfig = {
   paypalClientId: string | null;
   cashfreeEnabled: boolean;
   cashfreeMode: "sandbox" | "production";
+  razorpayEnabled: boolean;
+  razorpayMode: "test" | "live" | null;
   storeName: string;
   standardShippingUsd: number;
   expressShippingUsd: number;
