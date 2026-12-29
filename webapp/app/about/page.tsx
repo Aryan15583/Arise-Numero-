@@ -3,6 +3,8 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { pageMetadata } from "@/lib/seo";
 import { getStoreRating } from "@/lib/ratings";
+import { offeredPayments, paymentMethodsText } from "@/lib/payment-methods";
+import { getSiteConfig } from "@/lib/site-config";
 import { Icon } from "@/components/Icon";
 
 // The average-rating stat comes from approved reviews in the database.
@@ -17,6 +19,7 @@ export const metadata = pageMetadata({
 
 export default async function AboutPage() {
   const storeRating = await getStoreRating();
+  const pay = offeredPayments(await getSiteConfig());
   return (
     <>
       <Header />
@@ -129,7 +132,7 @@ export default async function AboutPage() {
             </div>
             <div className="cert-grid" role="list">
               <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="lock" size={26} /></span><h3>SSL / TLS Encrypted</h3><p>All communication between your browser and our servers is encrypted via HTTPS.</p></div>
-              <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="card" size={26} /></span><h3>Card Data Never Stored</h3><p>We don&apos;t collect raw card numbers on this site. Payments are handled by secure payment partners, or pay by Cash on Delivery or bank transfer.</p></div>
+              <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="card" size={26} /></span><h3>Card Data Never Stored</h3><p>We don&apos;t collect raw card numbers on this site. Payments are handled by secure payment partners{pay.cod ? ", or pay by Cash on Delivery" : ""}{pay.bankTransfer ? (pay.cod ? " or bank transfer" : ", or pay by bank transfer") : ""}.</p></div>
               <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="shield" size={26} /></span><h3>Your Data, Your Choice</h3><p>Optional cookies stay off until you allow them, and you can ask to see, correct or delete your data at any time.</p></div>
               <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="shield" size={26} /></span><h3>Never Sold</h3><p>We never sell your personal data. It is shared only with the services that deliver your order. See our <Link href="/privacy">Privacy Policy</Link>.</p></div>
               <div className="cert-item" role="listitem"><span className="cert-icon"><Icon name="accessibility" size={26} /></span><h3>Accessible Design</h3><p>Built with accessibility in mind: readable colours, keyboard navigation and screen-reader labels.</p></div>

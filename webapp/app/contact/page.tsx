@@ -5,6 +5,8 @@ import { ContactFormClient } from "@/components/ContactFormClient";
 import { prisma } from "@/lib/db";
 import { getSocialLinks } from "@/lib/social";
 import { pageMetadata } from "@/lib/seo";
+import { getSiteConfig } from "@/lib/site-config";
+import { offeredPayments, paymentMethodsText } from "@/lib/payment-methods";
 import { Icon } from "@/components/Icon";
 
 export const metadata = pageMetadata({
@@ -37,7 +39,7 @@ const FAQS = [
   },
   {
     q: "Which payment methods do you accept?",
-    a: "We accept Cash on Delivery, Bank Transfer, and PayPal where configured. We never collect card numbers directly on this site.",
+    a: "PAYMENT_METHODS", // filled in from Admin → Settings below
   },
 ];
 
@@ -47,6 +49,12 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const enquiry = productId
     ? await prisma.product.findFirst({ where: { id: productId.slice(0, 100), active: true }, select: { name: true } })
     : null;
+  const methods = paymentMethodsText(offeredPayments(await getSiteConfig()));
+  const faqs = FAQS.map((f) =>
+    f.a === "PAYMENT_METHODS"
+      ? { ...f, a: `${methods ? `We accept ${methods}.` : "Please contact us to place an order."} We never collect card numbers directly on this site.` }
+      : f
+  );
   return (
     <>
       <Header />
@@ -102,7 +110,7 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
             <div className="faq-section" aria-labelledby="faq-heading">
               <h2 id="faq-heading" className="summary-title">Frequently Asked Questions</h2>
               <div className="faq-list" role="list">
-                {FAQS.map((faq) => (
+                {faqs.map((faq) => (
                   <details className="faq-item" role="listitem" key={faq.q}>
                     <summary className="faq-question">{faq.q}</summary>
                     <div className="faq-answer"><p>{faq.a}</p></div>

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { isCashfreeConfigured } from "@/lib/cashfree";
-import { isRazorpayConfigured } from "@/lib/razorpay";
+import { getSiteConfig } from "@/lib/site-config";
+import { offeredPayments, paymentMethodsText } from "@/lib/payment-methods";
 import { prisma } from "@/lib/db";
 import { serializeProduct } from "@/lib/serialize";
 import { Header } from "@/components/Header";
@@ -48,6 +48,7 @@ const siteJsonLd = {
 };
 
 export default async function HomePage() {
+  const pay = offeredPayments(await getSiteConfig());
   const [featured, storeRating, testimonials, typeRows] = await Promise.all([
     prisma.product.findMany({
       where: { active: true, featured: true },
@@ -129,7 +130,7 @@ export default async function HomePage() {
         <section className="trust-bar" aria-label="Shopping with Arise Numero">
           <div className="container trust-bar-inner">
             <div className="trust-item"><Icon name="lock" /><span>Secure checkout</span></div>
-            <div className="trust-item"><Icon name="card" /><span>{isCashfreeConfigured() || isRazorpayConfigured() ? "UPI, GPay, cards & cash on delivery" : "Cash on delivery & bank transfer"}</span></div>
+            <div className="trust-item"><Icon name="card" /><span>{paymentMethodsText(pay, "short") || "Secure payments"}</span></div>
             <div className="trust-item"><Icon name="truck" /><span>Tracked worldwide shipping</span></div>
             <div className="trust-item"><Icon name="returns" /><span>14-day returns</span></div>
             {storeRating && (
@@ -232,7 +233,7 @@ export default async function HomePage() {
               <div className="feature-card" role="listitem">
                 <span className="feature-icon"><Icon name="lock" size={26} /></span>
                 <h3>Secure Payments</h3>
-                <p>We never store your card data on our servers. Cash on delivery and bank transfer also available.</p>
+                <p>We never store your card data on our servers.{pay.cod && pay.bankTransfer ? " Cash on delivery and bank transfer also available." : pay.cod ? " Cash on delivery also available." : pay.bankTransfer ? " Bank transfer also available." : ""}</p>
               </div>
             </div>
           </div>

@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { checkCoupon } from "@/lib/coupons";
 import { recordOrderEvent } from "@/lib/order-events";
 import { freeGiftForOrder } from "@/lib/free-gifts";
-import { getSiteConfig } from "@/lib/site-config";
+import { getSiteConfig, isPaymentMethodOn } from "@/lib/site-config";
 import type { CartLine, ResolvedCartLine, ShippingAddress } from "@/lib/types";
 
 const PAYPAL_MODE = process.env.PAYPAL_MODE === "live" ? "live" : "sandbox";
@@ -36,6 +36,9 @@ function computeTotals(items: ResolvedCartLine[], discountPercent: number) {
 // PAYPAL_SECRET are set in .env — see .env.example. Prices are always
 // re-resolved from our own database, never trusted from the client.
 export async function POST(req: NextRequest) {
+  if (!isPaymentMethodOn(await getSiteConfig(), "paypal")) {
+    return NextResponse.json({ error: "This payment method isn't available right now. Please choose another one." }, { status: 403 });
+  }
   try {
     const body = await req.json().catch(() => ({}));
     const items: CartLine[] = Array.isArray(body.items) ? body.items : [];

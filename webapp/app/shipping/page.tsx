@@ -5,6 +5,7 @@ import { JsonLd } from "@/components/JsonLd";
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo";
 import { getSiteConfig } from "@/lib/site-config";
 import { Price } from "@/components/Price";
+import { offeredPayments } from "@/lib/payment-methods";
 import { DISPATCH_TIME, EXPRESS_TIME, SHIPPING_REGIONS } from "@/lib/shipping";
 
 export const metadata = pageMetadata({
@@ -23,6 +24,7 @@ export default async function ShippingPage() {
   // Amounts follow the currency chosen in the header.
   const money = (usd: number) => <Price usd={usd} />;
   const email = config.supportEmail || "arisenumero@gmail.com";
+  const pay = offeredPayments(config);
 
   return (
     <>
@@ -60,9 +62,11 @@ export default async function ShippingPage() {
             <section id="dispatch"><h2>1. Order Processing &amp; Dispatch</h2>
               <p>We ship worldwide from India. Orders are packed and dispatched within <strong>{DISPATCH_TIME}</strong> of confirmed payment.</p>
               <ul>
-                <li><strong>UPI, cards, netbanking, wallets and PayPal:</strong> your order is confirmed as soon as the payment goes through.</li>
-                <li><strong>Bank transfer:</strong> your order is dispatched once we have received your payment.</li>
-                <li><strong>Cash on Delivery:</strong> your order is dispatched after it is placed, and you pay the courier on delivery.</li>
+                {(pay.upi || pay.paypal) && (
+                  <li><strong>{[pay.upi && "UPI, cards, netbanking, wallets", pay.paypal && "PayPal"].filter(Boolean).join(" and ")}:</strong> your order is confirmed as soon as the payment goes through.</li>
+                )}
+                {pay.bankTransfer && <li><strong>Bank transfer:</strong> your order is dispatched once we have received your payment.</li>}
+                {pay.cod && <li><strong>Cash on Delivery:</strong> your order is dispatched after it is placed, and you pay the courier on delivery.</li>}
               </ul>
             </section>
 

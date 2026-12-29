@@ -7,6 +7,8 @@ export type MenuProductType = { slug: string; name: string; image: string | null
 export type PublicFreeGift = { minInr: number; gift: string; image: string | null };
 
 export type PublicConfig = {
+  codEnabled: boolean;
+  bankTransferEnabled: boolean;
   paypalClientId: string | null;
   cashfreeEnabled: boolean;
   cashfreeMode: "sandbox" | "production";

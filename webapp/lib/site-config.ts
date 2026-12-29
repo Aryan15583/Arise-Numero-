@@ -16,7 +16,14 @@ export type SiteConfig = {
   // Optional site-wide banner above the header (empty = hidden), e.g. a sale.
   announcementText: string;
   announcementLink: string; // "/shop" or "https://…" — empty for no link
+  // Which payment methods checkout offers (Admin → Settings). An online
+  // gateway also needs its keys set in Vercel before it can be shown.
+  paymentMethods: PaymentMethodSwitches;
 };
+
+export const PAYMENT_METHOD_IDS = ["cod", "razorpay", "cashfree", "paypal", "bank_transfer"] as const;
+export type PaymentMethodId = (typeof PAYMENT_METHOD_IDS)[number];
+export type PaymentMethodSwitches = Record<PaymentMethodId, boolean>;
 
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   storeName: "Arise Numero",
@@ -28,6 +35,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   bankTransferInstructions: "",
   announcementText: "",
   announcementLink: "",
+  paymentMethods: { cod: true, razorpay: true, cashfree: false, paypal: false, bank_transfer: false },
 };
 
 const SITE_CONFIG_KEY = "site_config";
@@ -36,14 +44,20 @@ export async function getSiteConfig(): Promise<SiteConfig> {
   const row = await prisma.adminSetting.findUnique({ where: { key: SITE_CONFIG_KEY } });
   if (!row) return DEFAULT_SITE_CONFIG;
   try {
-    return { ...DEFAULT_SITE_CONFIG, ...JSON.parse(row.value) };
+    const stored = JSON.parse(row.value);
+    return {
+      ...DEFAULT_SITE_CONFIG,
+      ...stored,
+      paymentMethods: { ...DEFAULT_SITE_CONFIG.paymentMethods, ...stored.paymentMethods },
+    };
   } catch {
     return DEFAULT_SITE_CONFIG;
   }
 }
 
-type PartialSiteConfig = Partial<Omit<SiteConfig, "exchangeRates">> & {
+type PartialSiteConfig = Partial<Omit<SiteConfig, "exchangeRates" | "paymentMethods">> & {
   exchangeRates?: Partial<SiteConfig["exchangeRates"]>;
+  paymentMethods?: Partial<PaymentMethodSwitches>;
 };
 
 export async function setSiteConfig(partial: PartialSiteConfig): Promise<SiteConfig> {
@@ -52,6 +66,7 @@ export async function setSiteConfig(partial: PartialSiteConfig): Promise<SiteCon
     ...current,
     ...partial,
     exchangeRates: { ...current.exchangeRates, ...partial.exchangeRates },
+    paymentMethods: { ...current.paymentMethods, ...partial.paymentMethods },
   };
   await prisma.adminSetting.upsert({
     where: { key: SITE_CONFIG_KEY },
@@ -59,4 +74,13 @@ export async function setSiteConfig(partial: PartialSiteConfig): Promise<SiteCon
     create: { key: SITE_CONFIG_KEY, value: JSON.stringify(next) },
   });
   return next;
+}
+
+/**
+ * Whether checkout may use a payment method: switched on in Admin → Settings
+ * and, for an online gateway, its keys are set. The server checks this when
+ * an order is placed, so a hidden method can't be used by calling the API.
+ */
+export function isPaymentMethodOn(config: SiteConfig, method: PaymentMethodId, gatewayConfigured = true): boolean {
+  return config.paymentMethods[method] === true && gatewayConfigured;
 }

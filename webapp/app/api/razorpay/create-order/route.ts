@@ -5,13 +5,16 @@ import { razorpayCreateOrderSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { recordOrderEvent } from "@/lib/order-events";
 import { createPendingOnlineOrder } from "@/lib/online-order";
-import { getSiteConfig } from "@/lib/site-config";
+import { getSiteConfig, isPaymentMethodOn } from "@/lib/site-config";
 
 // PUBLIC: price the cart, save a pending order and open a Razorpay order for
 // it. The browser then shows Razorpay's payment window (UPI / GPay / cards…).
 export async function POST(req: NextRequest) {
   if (!isRazorpayConfigured()) {
     return NextResponse.json({ error: "Razorpay is not configured on this server yet." }, { status: 503 });
+  }
+  if (!isPaymentMethodOn(await getSiteConfig(), "razorpay")) {
+    return NextResponse.json({ error: "This payment method isn't available right now. Please choose another one." }, { status: 403 });
   }
 
   const ip = getClientIp(req);

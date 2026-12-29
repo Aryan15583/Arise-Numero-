@@ -288,6 +288,10 @@ export const adminSiteConfigSchema = z.object({
   expressShippingUsd: z.number().min(0).optional(),
   freeShippingThresholdUsd: z.number().min(0).optional(),
   bankTransferInstructions: z.string().max(1000).optional(),
+  paymentMethods: z
+    .object({ cod: z.boolean(), razorpay: z.boolean(), cashfree: z.boolean(), paypal: z.boolean(), bank_transfer: z.boolean() })
+    .partial()
+    .optional(),
   announcementText: z.string().trim().max(160).optional(),
   announcementLink: z
     .string()

@@ -4,6 +4,7 @@ import { createCashfreeOrder, isCashfreeConfigured } from "@/lib/cashfree";
 import { cashfreeCreateOrderSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { recordOrderEvent } from "@/lib/order-events";
+import { getSiteConfig, isPaymentMethodOn } from "@/lib/site-config";
 import { createPendingOnlineOrder } from "@/lib/online-order";
 
 // PUBLIC: start a Cashfree payment session (UPI / GPay / Mastercard / Visa /
@@ -11,6 +12,9 @@ import { createPendingOnlineOrder } from "@/lib/online-order";
 export async function POST(req: NextRequest) {
   if (!isCashfreeConfigured()) {
     return NextResponse.json({ error: "Cashfree is not configured on this server yet." }, { status: 503 });
+  }
+  if (!isPaymentMethodOn(await getSiteConfig(), "cashfree")) {
+    return NextResponse.json({ error: "This payment method isn't available right now. Please choose another one." }, { status: 403 });
   }
 
   const ip = getClientIp(req);
