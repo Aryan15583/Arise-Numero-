@@ -8,17 +8,19 @@ import { Icon } from "./Icon";
 import { findReadingPackage, type ReadingPackage } from "@/lib/reading-packages";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
 
+// Labelled by country so people find theirs quickly; the value saved with the
+// booking is the standard timezone id.
 const TIMEZONES = [
-  { value: "Asia/Kolkata", label: "India Standard Time (IST, UTC+5:30)" },
-  { value: "America/New_York", label: "Eastern Time (ET, UTC-5/-4)" },
-  { value: "America/Chicago", label: "Central Time (CT, UTC-6/-5)" },
-  { value: "America/Denver", label: "Mountain Time (MT, UTC-7/-6)" },
-  { value: "America/Los_Angeles", label: "Pacific Time (PT, UTC-8/-7)" },
-  { value: "Europe/London", label: "GMT / BST (UTC+0/+1)" },
-  { value: "Europe/Paris", label: "Central European Time (CET, UTC+1/+2)" },
-  { value: "Australia/Sydney", label: "Australian Eastern Time (AEST, UTC+10/+11)" },
-  { value: "Asia/Dubai", label: "Gulf Standard Time (GST, UTC+4)" },
-  { value: "Asia/Singapore", label: "Singapore Time (SGT, UTC+8)" },
+  { value: "Asia/Kolkata", label: "India (IST, UTC+5:30)" },
+  { value: "America/New_York", label: "USA & Canada – Eastern (ET, UTC-5/-4)" },
+  { value: "America/Chicago", label: "USA & Canada – Central (CT, UTC-6/-5)" },
+  { value: "America/Denver", label: "USA & Canada – Mountain (MT, UTC-7/-6)" },
+  { value: "America/Los_Angeles", label: "USA & Canada – Pacific (PT, UTC-8/-7)" },
+  { value: "Europe/London", label: "United Kingdom (GMT/BST, UTC+0/+1)" },
+  { value: "Europe/Paris", label: "France, Germany & Central Europe (CET, UTC+1/+2)" },
+  { value: "Australia/Sydney", label: "Australia – Sydney & Melbourne (AEST, UTC+10/+11)" },
+  { value: "Asia/Dubai", label: "United Arab Emirates (GST, UTC+4)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT, UTC+8)" },
 ];
 
 const FOCUS_OPTIONS = [
