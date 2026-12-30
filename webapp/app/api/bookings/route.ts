@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { serializeBooking } from "@/lib/serialize";
-import { sendEmail, bookingConfirmationEmail, bookingAlertEmail } from "@/lib/email";
-import { sendCustomerEmail } from "@/lib/customer-email";
-import { getSiteUrl } from "@/lib/seo";
-import { sendWhatsAppBookingAlert } from "@/lib/whatsapp";
+import { bookingPaymentRequired, planAmountInr, sendBookingNotifications } from "@/lib/booking-payment";
+import { createRazorpayOrder, razorpayKeyId } from "@/lib/razorpay";
 import { bookingCreateSchema, formatZodError } from "@/lib/validation";
 import { getClientIp, rateLimit } from "@/lib/rate-limit";
 import { getReadingPlans } from "@/lib/reading-plans";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
 import { getSiteConfig } from "@/lib/site-config";
 
-// PUBLIC: submit a numerology reading booking.
+// PUBLIC: submit a numerology reading booking (and start its payment when
+// Razorpay is on — see lib/booking-payment.ts).
 export async function POST(req: NextRequest) {
   const ip = getClientIp(req);
   if (!rateLimit(ip, "bookings-create", 5, 60_000)) {
@@ -46,6 +45,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Please select a preferred session date for your live session." }, { status: 400 });
   }
 
+  const config = await getSiteConfig();
+  const payNow = bookingPaymentRequired(config);
+  const amountInr = planAmountInr(plan.price, config.exchangeRates.INR);
+
   const booking = await prisma.booking.create({
     data: {
       firstName: b.firstName || null,
@@ -63,40 +66,46 @@ export async function POST(req: NextRequest) {
         [minor ? `[Under 18: booked with parent/guardian consent on ${new Date().toISOString().slice(0, 10)}]` : "", b.additionalNotes || ""]
           .filter(Boolean)
           .join("\n") || null,
-      status: "new",
+      status: payNow ? "awaiting_payment" : "new",
+      paymentStatus: payNow ? "pending" : "unpaid",
     },
   });
 
-  const { subject, html } = bookingConfirmationEmail(booking);
-  // Replies ("my number is wrong") go to the support address in Admin → Settings.
-  const config = await getSiteConfig();
-  await sendCustomerEmail({ to: booking.clientEmail, subject, html });
+  if (!payNow) {
+    // Online payment is off: the booking is confirmed now, to be paid later.
+    await sendBookingNotifications(booking);
+    return NextResponse.json(serializeBooking(booking), { status: 201 });
+  }
 
-  // Alert the owner (Admin → Settings → Booking alerts; empty address = the
-  // Support Email), plus ADMIN_NOTIFY_EMAIL if that is set in Vercel.
-  if (config.bookingAlertsEnabled) {
-    const alert = bookingAlertEmail(booking, {
-      inrRate: config.exchangeRates.INR,
-      adminUrl: `${getSiteUrl()}/admin/bookings`,
-    });
-    const to = new Set(
-      [config.bookingAlertEmail || config.supportEmail, process.env.ADMIN_NOTIFY_EMAIL]
-        .map((a) => a?.trim().toLowerCase())
-        .filter((a): a is string => !!a)
+  // Open a Razorpay order for the plan's price; the browser shows Razorpay's
+  // payment window. Emails go out only once the payment is confirmed.
+  try {
+    const rzp = await createRazorpayOrder({ orderId: booking.id, amountInr });
+    await prisma.booking.update({ where: { id: booking.id }, data: { paymentReference: rzp.id } });
+    return NextResponse.json(
+      {
+        ...serializeBooking(booking),
+        payment: {
+          keyId: razorpayKeyId(), // public key id, meant for the browser
+          razorpayOrderId: rzp.id,
+          amount: rzp.amount,
+          currency: rzp.currency,
+          amountInr,
+          storeName: config.storeName,
+          description: plan.name,
+          prefill: { name: [b.firstName, b.lastName].filter(Boolean).join(" "), email: b.clientEmail, contact: b.clientPhone },
+        },
+      },
+      { status: 201 }
     );
-    for (const addr of to) await sendEmail({ to: addr, ...alert, replyTo: booking.clientEmail });
+  } catch (err) {
+    // Nothing was charged; drop the half-made booking so it can be retried.
+    await prisma.booking.delete({ where: { id: booking.id } }).catch(() => {});
+    const raw = err instanceof Error ? err.message : "";
+    console.error("Booking payment could not start:", raw);
+    return NextResponse.json(
+      { error: "Online payment is temporarily unavailable. Please try again in a few minutes or contact us." },
+      { status: 502 }
+    );
   }
-
-  // WhatsApp copy (Admin → Settings → New booking alerts). Failures are
-  // logged and never affect the booking.
-  if (config.whatsappAlertsEnabled && config.whatsappAlertNumber) {
-    await sendWhatsAppBookingAlert(config.whatsappAlertNumber, {
-      plan: booking.packageSelected || "Reading",
-      price: booking.packagePriceUsd != null ? `₹${Math.round(booking.packagePriceUsd * config.exchangeRates.INR).toLocaleString("en-IN")}` : "-",
-      name: [booking.firstName, booking.lastName].filter(Boolean).join(" ") || booking.birthName,
-      phone: booking.clientPhone || "no number given",
-    });
-  }
-
-  return NextResponse.json(serializeBooking(booking), { status: 201 });
 }

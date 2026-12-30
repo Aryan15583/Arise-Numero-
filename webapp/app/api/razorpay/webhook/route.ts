@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { isRazorpayOrderPaid, verifyRazorpayWebhookSignature } from "@/lib/razorpay";
 import { finalizeOrderAsPaid } from "@/lib/order-fulfillment";
+import { finalizeBookingAsPaid } from "@/lib/booking-payment";
 
 // Razorpay calls this when a payment is authorised/captured or an order is
 // paid, independently of the buyer's browser (so it still works if they close
@@ -36,11 +37,14 @@ export async function POST(req: NextRequest) {
   }
 
   const order = await prisma.order.findFirst({ where: { paymentReference: razorpayOrderId, paymentMethod: "razorpay" } });
-  if (!order) return NextResponse.json({ ok: true });
+  // Not a shop order? It may be a reading booking (Book a Reading).
+  const booking = order ? null : await prisma.booking.findFirst({ where: { paymentReference: razorpayOrderId } });
+  if (!order && !booking) return NextResponse.json({ ok: true });
 
   try {
-    const { paid } = await isRazorpayOrderPaid(razorpayOrderId);
-    if (paid) await finalizeOrderAsPaid(order.id);
+    const { paid, paymentId, amountInr } = await isRazorpayOrderPaid(razorpayOrderId);
+    if (paid && order) await finalizeOrderAsPaid(order.id);
+    if (paid && booking) await finalizeBookingAsPaid(booking.id, paymentId, amountInr ?? 0);
   } catch (err) {
     console.error("Razorpay webhook: could not confirm payment", err);
     return NextResponse.json({ error: "Could not confirm payment." }, { status: 502 }); // Razorpay retries

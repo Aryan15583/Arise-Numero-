@@ -213,10 +213,18 @@ model Booking {
   sessionDate     String?  @map("session_date")
   readingFocus    String?  @map("reading_focus")
   additionalNotes String?  @map("additional_notes")
-  status          String   @default("new") // new, confirmed, completed, cancelled
+  // awaiting_payment (opened Razorpay, not paid yet), new, confirmed, completed, cancelled
+  status          String   @default("new")
+  // unpaid (online payment off when booked), pending (Razorpay opened), paid
+  paymentStatus    String    @default("unpaid") @map("payment_status")
+  paymentReference String?   @map("payment_reference") // Razorpay order id (order_…)
+  paymentId        String?   @map("payment_id") // Razorpay payment id (pay_…)
+  amountPaidInr    Float?    @map("amount_paid_inr")
+  paidAt           DateTime? @map("paid_at")
   submittedAt     DateTime @default(now()) @map("submitted_at")
 
   @@index([status])
+  @@index([paymentReference])
   @@map("bookings")
 }
 

@@ -81,5 +81,9 @@ export type BookingDTO = {
   readingFocus: string | null;
   additionalNotes: string | null;
   status: string;
+  paymentStatus: string; // unpaid, pending, paid
+  paymentId: string | null;
+  amountPaidInr: number | null;
+  paidAt: string | null;
   submittedAt: string;
 };
