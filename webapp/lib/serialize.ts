@@ -83,6 +83,10 @@ export function serializeBooking(b: Booking) {
     readingFocus: b.readingFocus,
     additionalNotes: b.additionalNotes,
     status: b.status,
+    paymentStatus: b.paymentStatus,
+    paymentId: b.paymentId,
+    amountPaidInr: b.amountPaidInr,
+    paidAt: b.paidAt ? b.paidAt.toISOString() : null,
     submittedAt: b.submittedAt.toISOString(),
   };
 }

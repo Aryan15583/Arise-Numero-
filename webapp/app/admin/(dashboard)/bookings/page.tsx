@@ -75,6 +75,7 @@ export default function AdminBookingsPage() {
             <option value="confirmed">Confirmed</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
+            <option value="awaiting_payment">Payment not completed</option>
           </select>
         </div>
         <div className="card-body">
@@ -87,7 +88,7 @@ export default function AdminBookingsPage() {
           ) : (
             <div className="table-wrap">
               <table>
-                <thead><tr><SelectAllCell bulk={del.bulk} /><th>Email</th><th>Phone</th><th>Package</th><th>Birth Name</th><th>DOB</th><th>Session Date</th><th>Status</th><th>Actions</th></tr></thead>
+                <thead><tr><SelectAllCell bulk={del.bulk} /><th>Email</th><th>Phone</th><th>Package</th><th>Payment</th><th>Birth Name</th><th>DOB</th><th>Session Date</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                   {bookings.map((b) => (
                     <tr key={b.id}>
@@ -95,11 +96,13 @@ export default function AdminBookingsPage() {
                       <td>{b.clientEmail}</td>
                       <td>{b.clientPhone ? <a href={`tel:${b.clientPhone.replace(/[^+0-9]/g, "")}`}>{b.clientPhone}</a> : "—"}</td>
                       <td><span className="badge badge-gold">{b.packageSelected || "—"}</span></td>
+                      <td><PaymentBadge b={b} /></td>
                       <td>{b.birthName}</td>
                       <td>{b.dateOfBirth}</td>
                       <td>{b.sessionDate || "Written report"}</td>
                       <td>
                         <select className="form-input" style={{ padding: "4px 8px", fontSize: "0.78rem" }} value={b.status} onChange={(e) => updateStatus(b, e.target.value)}>
+                          {b.status === "awaiting_payment" && <option value="awaiting_payment" disabled>⏳ Not paid</option>}
                           <option value="new">🆕 New</option>
                           <option value="confirmed">✅ Confirmed</option>
                           <option value="completed">🏁 Completed</option>
@@ -136,6 +139,12 @@ export default function AdminBookingsPage() {
                 <div><strong>Birth Name:</strong> {viewing.birthName}</div>
                 <div><strong>Date of Birth:</strong> {viewing.dateOfBirth}</div>
                 <div><strong>Package:</strong> {viewing.packageSelected || "—"} {viewing.packagePriceUsd ? `(${money(viewing.packagePriceUsd)})` : ""}</div>
+                <div>
+                  <strong>Payment:</strong> <PaymentBadge b={viewing} />
+                  {viewing.paymentStatus === "paid" && (
+                    <> {viewing.paymentId && <>· Razorpay {viewing.paymentId}</>} {viewing.paidAt && <>· {new Date(viewing.paidAt).toLocaleString()}</>}</>
+                  )}
+                </div>
                 <div><strong>Timezone:</strong> {viewing.timezone || "—"}</div>
                 <div><strong>Session Date:</strong> {viewing.sessionDate || "Written report"}</div>
                 <div><strong>Reading Focus:</strong> {viewing.readingFocus || "Not specified"}</div>
@@ -154,4 +163,12 @@ export default function AdminBookingsPage() {
       {ToastEl}
     </>
   );
+}
+
+function PaymentBadge({ b }: { b: BookingDTO }) {
+  if (b.paymentStatus === "paid") {
+    return <span className="badge badge-active">Paid{b.amountPaidInr != null ? ` ₹${b.amountPaidInr.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : ""}</span>;
+  }
+  if (b.paymentStatus === "pending") return <span className="badge badge-inactive">Not completed</span>;
+  return <span className="badge badge-inactive">Not paid online</span>;
 }

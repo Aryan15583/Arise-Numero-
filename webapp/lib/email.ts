@@ -321,8 +321,12 @@ export function bookingConfirmationEmail(booking: {
   clientEmail?: string | null;
   clientPhone?: string | null;
   sessionDate?: string | null;
+  paymentStatus?: string | null;
+  amountPaidInr?: number | null;
+  paymentId?: string | null;
 }): { subject: string; html: string } {
   const name = [booking.firstName, booking.lastName].filter(Boolean).join(" ");
+  const paid = booking.paymentStatus === "paid" && booking.amountPaidInr != null;
   // What the customer gave us, so they can spot a typo (e.g. in the number).
   const rows: [string, string | null | undefined][] = [
     ["Reading", booking.packageSelected || "Numerology reading"],
@@ -330,6 +334,8 @@ export function bookingConfirmationEmail(booking: {
     ["Email", booking.clientEmail],
     ["Contact number", booking.clientPhone],
     ["Preferred session date", booking.sessionDate],
+    ["Amount paid", paid ? `₹${booking.amountPaidInr!.toLocaleString("en-IN", { maximumFractionDigits: 2 })}` : null],
+    ["Payment reference", paid ? booking.paymentId : null],
   ];
   const details = rows
     .filter(([, v]) => v)
@@ -342,7 +348,7 @@ export function bookingConfirmationEmail(booking: {
     subject: `Booking Confirmed — ${booking.packageSelected || "Numerology Reading"}`,
     html: emailShell(`
       <p>Hi ${escapeHtml(booking.firstName || "there")},</p>
-      <p>Thank you for booking a <strong>${escapeHtml(booking.packageSelected || "numerology reading")}</strong>.</p>
+      <p>Thank you for booking a <strong>${escapeHtml(booking.packageSelected || "numerology reading")}</strong>.${paid ? " We've received your payment." : ""}</p>
       <h3 style="margin-bottom:4px;">Your details</h3>
       <table style="border-collapse:collapse;font-size:14px;">${details}</table>
       <p style="font-size:13px;color:#7a6e8a;">If anything here is wrong — especially your contact number — just reply to this email.</p>
@@ -368,6 +374,9 @@ export function bookingAlertEmail(
     sessionDate: string | null;
     readingFocus: string | null;
     additionalNotes: string | null;
+    paymentStatus?: string | null;
+    amountPaidInr?: number | null;
+    paymentId?: string | null;
   },
   opts: { inrRate: number; adminUrl: string }
 ): { subject: string; html: string } {
@@ -377,6 +386,10 @@ export function bookingAlertEmail(
     b.packagePriceUsd != null
       ? `₹${Math.round(b.packagePriceUsd * opts.inrRate).toLocaleString("en-IN")} ($${b.packagePriceUsd.toFixed(2)})`
       : null;
+  const paidText =
+    b.paymentStatus === "paid" && b.amountPaidInr != null
+      ? `✅ Paid ₹${b.amountPaidInr.toLocaleString("en-IN", { maximumFractionDigits: 2 })} online${b.paymentId ? ` (Razorpay ${b.paymentId})` : ""}`
+      : "Not paid online — collect payment from the customer";
   const digits = (b.clientPhone || "").replace(/\D/g, "");
   const phone = b.clientPhone
     ? `<a href="tel:${escapeHtml(b.clientPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(b.clientPhone)}</a>` +
@@ -393,6 +406,7 @@ export function bookingAlertEmail(
       <table style="border-collapse:collapse;font-size:14px;">
         ${row("Reading", b.packageSelected)}
         ${row("Price", price)}
+        ${row("Payment", paidText)}
         ${row("Name", fullName)}
         ${row("Contact number", phone, true)}
         ${row("Email", `<a href="mailto:${escapeHtml(b.clientEmail)}">${escapeHtml(b.clientEmail)}</a>`, true)}

@@ -74,12 +74,12 @@ type RazorpayPayment = { id: string; status: string; amount: number; currency: s
  * Whether a Razorpay order has been paid in full. A payment that is only
  * "authorized" (accounts without auto-capture) is captured here first.
  */
-export async function isRazorpayOrderPaid(razorpayOrderId: string): Promise<{ paid: boolean; paymentId?: string }> {
+export async function isRazorpayOrderPaid(razorpayOrderId: string): Promise<{ paid: boolean; paymentId?: string; amountInr?: number }> {
   const order = await api<{ amount: number; status: string }>(`/orders/${encodeURIComponent(razorpayOrderId)}`);
   const { items } = await api<{ items: RazorpayPayment[] }>(`/orders/${encodeURIComponent(razorpayOrderId)}/payments`);
 
   const captured = items.find((p) => p.status === "captured" && p.amount >= order.amount);
-  if (captured) return { paid: true, paymentId: captured.id };
+  if (captured) return { paid: true, paymentId: captured.id, amountInr: captured.amount / 100 };
 
   const authorized = items.find((p) => p.status === "authorized" && p.amount >= order.amount);
   if (authorized) {
@@ -87,7 +87,7 @@ export async function isRazorpayOrderPaid(razorpayOrderId: string): Promise<{ pa
       method: "POST",
       body: { amount: authorized.amount, currency: authorized.currency },
     });
-    if (result.status === "captured") return { paid: true, paymentId: result.id };
+    if (result.status === "captured") return { paid: true, paymentId: result.id, amountInr: result.amount / 100 };
   }
   return { paid: false };
 }

@@ -15,7 +15,8 @@ export async function GET(req: NextRequest) {
   const status = searchParams.get("status")?.trim();
 
   const where: Prisma.BookingWhereInput = {};
-  if (status) where.status = status;
+  // Bookings whose payment was never completed stay out of the main list.
+  where.status = status ? status : { not: "awaiting_payment" };
 
   const [rows, total] = await Promise.all([
     prisma.booking.findMany({ where, orderBy: { submittedAt: "desc" }, skip: (page - 1) * pageSize, take: pageSize }),

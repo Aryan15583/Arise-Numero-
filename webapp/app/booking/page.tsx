@@ -5,6 +5,8 @@ import { BookingClient } from "@/components/BookingClient";
 import { pageMetadata } from "@/lib/seo";
 import { Icon } from "@/components/Icon";
 import { getReadingPlans } from "@/lib/reading-plans";
+import { getSiteConfig } from "@/lib/site-config";
+import { bookingPaymentRequired } from "@/lib/booking-payment";
 
 export const metadata = pageMetadata({
   title: "Book a Numerology Reading",
@@ -16,6 +18,9 @@ export const metadata = pageMetadata({
 export default async function BookingPage({ searchParams }: { searchParams: Promise<{ package?: string | string[] }> }) {
   const { package: pkg } = await searchParams;
   const plans = await getReadingPlans();
+  const config = await getSiteConfig();
+  // With Razorpay on, Confirm Booking opens Razorpay for the plan's price in ₹.
+  const payment = { required: bookingPaymentRequired(config), inrRate: config.exchangeRates.INR };
   return (
     <>
       <Header />
@@ -37,7 +42,7 @@ export default async function BookingPage({ searchParams }: { searchParams: Prom
           </div>
         </div>
 
-        <BookingClient plans={plans} initialPackage={typeof pkg === "string" ? pkg : undefined} />
+        <BookingClient plans={plans} payment={payment} initialPackage={typeof pkg === "string" ? pkg : undefined} />
       </main>
       <Footer />
     </>
