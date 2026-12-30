@@ -337,7 +337,7 @@ export function CheckoutClient() {
               <input type="radio" name="shipping_method" checked={shippingMethod === "standard"} onChange={() => setShippingMethod("standard")} />
               <div className="shipping-option-info">
                 <span className="shipping-name">Standard Shipping</span>
-                <span className="shipping-time">{(regionForCountry(country)?.time ?? "5–10 business days")} · free over {format(shippingRates.freeThreshold)}</span>
+                <span className="shipping-time">{regionForCountry(country) ? `${regionForCountry(country)!.time} · free over` : "Free over"} {format(shippingRates.freeThreshold)}</span>
               </div>
               <span className="shipping-cost">{afterDiscount >= shippingRates.freeThreshold ? "Free" : format(shippingRates.standard)}</span>
             </label>
