@@ -7,21 +7,7 @@ import { useCurrency } from "./CurrencyContext";
 import { Icon } from "./Icon";
 import { findReadingPackage, type ReadingPackage } from "@/lib/reading-packages";
 import { ageFromDob, ADULT_AGE } from "@/lib/age";
-
-// Labelled by country so people find theirs quickly; the value saved with the
-// booking is the standard timezone id.
-const TIMEZONES = [
-  { value: "Asia/Kolkata", label: "India (IST, UTC+5:30)" },
-  { value: "America/New_York", label: "USA & Canada – Eastern (ET, UTC-5/-4)" },
-  { value: "America/Chicago", label: "USA & Canada – Central (CT, UTC-6/-5)" },
-  { value: "America/Denver", label: "USA & Canada – Mountain (MT, UTC-7/-6)" },
-  { value: "America/Los_Angeles", label: "USA & Canada – Pacific (PT, UTC-8/-7)" },
-  { value: "Europe/London", label: "United Kingdom (GMT/BST, UTC+0/+1)" },
-  { value: "Europe/Paris", label: "France, Germany & Central Europe (CET, UTC+1/+2)" },
-  { value: "Australia/Sydney", label: "Australia – Sydney & Melbourne (AEST, UTC+10/+11)" },
-  { value: "Asia/Dubai", label: "United Arab Emirates (GST, UTC+4)" },
-  { value: "Asia/Singapore", label: "Singapore (SGT, UTC+8)" },
-];
+import { TIMEZONE_GROUPS, OTHER_TIMEZONE, matchTimezone } from "@/lib/timezones";
 
 const FOCUS_OPTIONS = [
   { value: "career", label: "Career & Life Purpose" },
@@ -80,7 +66,7 @@ export function BookingClient({
   // useSyncExternalStore so the server renders "" and the client fills it in without a hydration mismatch.
   const detectedTz = useSyncExternalStore(noSubscribe, browserTimezone, () => "");
   const [pickedTz, setPickedTz] = useState<string | null>(null);
-  const timezone = pickedTz ?? (TIMEZONES.some((t) => t.value === detectedTz) ? detectedTz : "");
+  const timezone = pickedTz ?? matchTimezone(detectedTz);
   const [sessionDate, setSessionDate] = useState("");
   const [minSessionDate] = useState(() => new Date(Date.now() + 86400000).toISOString().split("T")[0]);
   const [focus, setFocus] = useState<string[]>([]);
@@ -338,7 +324,12 @@ export function BookingClient({
                     <label className="form-label" htmlFor="book-timezone">Your Timezone <span className="required">*</span></label>
                     <select id="book-timezone" className="form-input" value={timezone} onChange={(e) => setPickedTz(e.target.value)}>
                       <option value="">Select your timezone…</option>
-                      {TIMEZONES.map((tz) => <option key={tz.value} value={tz.value}>{tz.label}</option>)}
+                      {TIMEZONE_GROUPS.map((g) => (
+                        <optgroup key={g.region} label={g.region}>
+                          {g.zones.map((tz) => <option key={tz.value} value={tz.value}>{tz.label}</option>)}
+                        </optgroup>
+                      ))}
+                      <option value={OTHER_TIMEZONE}>Other — I&apos;ll mention my city in the notes</option>
                     </select>
                   </div>
                   {isPremium && (
